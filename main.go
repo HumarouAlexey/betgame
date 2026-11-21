@@ -120,6 +120,10 @@ type Game struct {
 	// shuffled bag (see drawTaskType); lastType is the one dealt most recently.
 	typeBag  []string
 	lastType string
+	// reverse says the current round goes from the last seat to the first.
+	// Rounds alternate direction (1-2-3, 3-2-1, 1-2-3, ...) so nobody always
+	// goes first or last.
+	reverse bool
 }
 
 // taskTypeBag is one round of challenge types. Dealing from a shuffled bag
@@ -878,8 +882,27 @@ func handleNextTurn(w http.ResponseWriter, r *http.Request, id string) {
 		return
 	}
 
-	g.startTurn((g.state.CurrentPlayerIdx + 1) % len(g.state.Players))
+	g.startTurn(g.nextPlayer())
 	respondState(w, r, g)
+}
+
+// nextPlayer picks who plays after the current player, snaking through the
+// seats: at the end of a round the direction flips, so the player at that
+// end plays twice in a row (1-2-3, 3-2-1, 1-2-3, ...).
+func (g *Game) nextPlayer() int {
+	cur, n := g.state.CurrentPlayerIdx, len(g.state.Players)
+	if !g.reverse {
+		if cur+1 < n {
+			return cur + 1
+		}
+		g.reverse = true
+		return n - 1
+	}
+	if cur > 0 {
+		return cur - 1
+	}
+	g.reverse = false
+	return 0
 }
 
 // startTurn hands the turn to player idx with a clean slate.
@@ -961,7 +984,20 @@ func (g *Game) removePlayer(k int) {
 	case s.Phase == "lobby" || s.Phase == "gameOver":
 		s.CurrentPlayerIdx = shift(s.CurrentPlayerIdx) % len(s.Players)
 	case k == s.CurrentPlayerIdx:
-		g.startTurn(k % len(s.Players))
+		// The turn passes to whoever would have played next.
+		if g.reverse {
+			if k > 0 {
+				g.startTurn(k - 1)
+			} else {
+				g.reverse = false
+				g.startTurn(0)
+			}
+		} else if k < len(s.Players) {
+			g.startTurn(k)
+		} else {
+			g.reverse = true
+			g.startTurn(len(s.Players) - 1)
+		}
 	case k < s.CurrentPlayerIdx:
 		s.CurrentPlayerIdx--
 	}
