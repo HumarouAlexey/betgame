@@ -736,7 +736,9 @@ const LanguageSwitcher = ({ lang, setLang }) => (
 // Full-height page with a sticky header; every screen renders inside it.
 // When onLogoClick is given, the logo doubles as a toggle (e.g. for the
 // standings view) and logoActive shows whether that view is open.
-const AppShell = ({ lang, setLang, actions, onLogoClick, logoActive, logoLabel, children }) => {
+// hideTitle drops the game's name from the header, where a running game
+// needs the room on a phone.
+const AppShell = ({ lang, setLang, actions, onLogoClick, logoActive, logoLabel, hideTitle, children }) => {
   // The "Results" button exists only where there are results to show.
   const logo = onLogoClick && (
     <span className="flex h-8 shrink-0 items-center rounded-lg bg-indigo-600 px-3 text-sm font-semibold text-white">
@@ -765,7 +767,7 @@ const AppShell = ({ lang, setLang, actions, onLogoClick, logoActive, logoLabel, 
               </button>
             ) : null}
           </div>
-          <span className="truncate text-center font-semibold">{t(lang, 'title')}</span>
+          <span className="truncate text-center font-semibold">{!hideTitle && t(lang, 'title')}</span>
           <div className="flex items-center justify-end gap-2">
             {actions}
             <LanguageSwitcher lang={lang} setLang={setLang} />
@@ -2190,6 +2192,7 @@ const BetYouCantGame = () => {
     {
       onLogoClick: toggleStandings,
       logoActive: showingStandings,
+      hideTitle: true,
       logoLabel: showingStandings ? t(lang, 'backToGame') : t(lang, 'showStandings'),
     }
   );
