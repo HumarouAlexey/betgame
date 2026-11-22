@@ -74,7 +74,7 @@ const STRINGS = {
     inviteTitle: 'Invite players',
     inviteHint: 'Scan the code or send the link.',
     standingsTitle: 'Standings',
-    logoLetter: 'T',
+    resultsBtn: 'Results',
     showStandings: 'Show standings',
     backToGame: 'Back to game',
     managePlayers: 'Manage players',
@@ -98,6 +98,15 @@ const STRINGS = {
     gameOverTitle: 'Game Over!',
     winnerLabel: (name) => `Winner: ${name}`,
     playAgain: 'Play Again',
+    landingTagline: 'A party game of dares and bets for your phones.',
+    landingIntro: "Take turns rolling the dice and taking on challenges, while everyone else bets on whether you'll pull it off. Whoever ends up with the most money wins.",
+    landingSkill: 'Fold, flip, catch, balance: tricky little tasks for your hands.',
+    landingMental: 'Riddles and quick sums against the clock.',
+    landingMusic: 'Name the artist from a 30-second clip.',
+    landingDuel: 'Pick an opponent and face them head to head.',
+    createGameBtn: 'Create a game',
+    creatingGame: 'Creating…',
+    landingNote: "You'll get a link and a QR code: everyone joins on their own phone. A TV can show the game too.",
     endGame: 'End Game',
     endGameConfirmTitle: 'End the game for everyone?',
     endGameConfirmBody: "Everyone will see the final standings, and this game can't be continued.",
@@ -143,6 +152,15 @@ const STRINGS = {
     whoWon: 'Who won?',
     duelTie: 'A tie? Play it again.',
     duelWinner: (name) => `${name} wins`,
+    replaceTask: 'Replace the question',
+    replaceAsked: 'Asked the others whether the question can be replaced…',
+    replaceAskOther: (name) => `${name} wants another question instead. Agree?`,
+    replaceWaitOther: (name) => `${name} asked to replace the question…`,
+    replaceYes: 'Yes, replace it',
+    replaceNo: 'No',
+    replaceAccepted: (by) => `Question replaced: ${by} agreed.`,
+    replaceBetsReset: 'Bets on the old question are cancelled, place them again.',
+    replaceDeclined: (by) => `The question stays: ${by} said no.`,
     playingOnPhone: (name) => `${name} is playing on their phone…`,
     tvToggle: 'TV',
     songHiddenTV: (name) => `The artist stays hidden until ${name} answers.`,
@@ -227,7 +245,7 @@ const STRINGS = {
     inviteTitle: 'Пригласите игроков',
     inviteHint: 'Отсканируйте код или отправьте ссылку.',
     standingsTitle: 'Таблица',
-    logoLetter: 'Т',
+    resultsBtn: 'Результаты',
     showStandings: 'Показать таблицу',
     backToGame: 'Вернуться к игре',
     managePlayers: 'Управление игроками',
@@ -251,6 +269,15 @@ const STRINGS = {
     gameOverTitle: 'Игра окончена!',
     winnerLabel: (name) => `Победитель: ${name}`,
     playAgain: 'Играть снова',
+    landingTagline: 'Игра на спор и ставки для компании с телефонами.',
+    landingIntro: 'По очереди бросайте кубик и выполняйте задания, а остальные ставят, справитесь вы или нет. Побеждает тот, у кого в конце больше всех денег.',
+    landingSkill: 'Сложить, подбросить, поймать, удержать: каверзные задания для рук.',
+    landingMental: 'Загадки и быстрый счёт на время.',
+    landingMusic: 'Узнайте исполнителя по 30-секундному отрывку.',
+    landingDuel: 'Выберите соперника и сразитесь один на один.',
+    createGameBtn: 'Создать игру',
+    creatingGame: 'Создаём…',
+    landingNote: 'Вы получите ссылку и QR-код: каждый присоединяется со своего телефона. Игру можно вывести и на телевизор.',
     endGame: 'Завершить игру',
     endGameConfirmTitle: 'Завершить игру для всех?',
     endGameConfirmBody: 'Все увидят итоговую таблицу, а продолжить эту игру будет нельзя.',
@@ -296,6 +323,15 @@ const STRINGS = {
     whoWon: 'Кто победил?',
     duelTie: 'Ничья? Переиграйте.',
     duelWinner: (name) => `Победил ${name}`,
+    replaceTask: 'Заменить вопрос',
+    replaceAsked: 'Спросили остальных, можно ли заменить вопрос…',
+    replaceAskOther: (name) => `${name} хочет заменить вопрос на другой. Согласны?`,
+    replaceWaitOther: (name) => `${name} просит заменить вопрос…`,
+    replaceYes: 'Да, заменить',
+    replaceNo: 'Нет',
+    replaceAccepted: (by) => `Вопрос заменён: ${by} не против.`,
+    replaceBetsReset: 'Ставки на старый вопрос отменены, сделайте их заново.',
+    replaceDeclined: (by) => `Вопрос остаётся: ${by} против.`,
     playingOnPhone: (name) => `${name} играет на своём телефоне…`,
     tvToggle: 'ТВ',
     songHiddenTV: (name) => `Исполнитель скрыт, пока ${name} не ответит.`,
@@ -528,11 +564,20 @@ const Panel = ({ eyebrow, title, children }) => (
   </Card>
 );
 
-const TaskCard = ({ text, meta, muted }) => (
-  <div className={cx('rounded-xl border p-5 sm:p-6', muted ? 'border-dashed border-zinc-300 bg-white' : 'border-zinc-200 bg-zinc-50')}>
-    <p className={cx('text-lg leading-relaxed sm:text-xl', muted ? 'text-zinc-500' : 'font-medium text-zinc-900')}>{text}</p>
+// action is an optional small button in the top-right corner.
+const TaskCard = ({ text, meta, muted, action }) => (
+  <div className={cx('relative rounded-xl border p-5 sm:p-6', muted ? 'border-dashed border-zinc-300 bg-white' : 'border-zinc-200 bg-zinc-50')}>
+    {action && <div className="absolute right-2 top-2">{action}</div>}
+    <p className={cx('text-lg leading-relaxed sm:text-xl', muted ? 'text-zinc-500' : 'font-medium text-zinc-900', action && 'pr-8')}>{text}</p>
     {meta && <p className="mt-3 text-sm text-zinc-500">{meta}</p>}
   </div>
+);
+
+const RefreshIcon = () => (
+  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+    <path d="M21 3v6h-6" />
+  </svg>
 );
 
 // The song in a song challenge. The performer's copy has no title until
@@ -690,9 +735,10 @@ const LanguageSwitcher = ({ lang, setLang }) => (
 // When onLogoClick is given, the logo doubles as a toggle (e.g. for the
 // standings view) and logoActive shows whether that view is open.
 const AppShell = ({ lang, setLang, actions, onLogoClick, logoActive, logoLabel, children }) => {
-  const logo = (
-    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-indigo-600 text-sm font-bold text-white">
-      {t(lang, 'logoLetter')}
+  // The "Results" button exists only where there are results to show.
+  const logo = onLogoClick && (
+    <span className="flex h-8 shrink-0 items-center rounded-lg bg-indigo-600 px-3 text-sm font-semibold text-white">
+      {t(lang, 'resultsBtn')}
     </span>
   );
   return (
@@ -714,7 +760,7 @@ const AppShell = ({ lang, setLang, actions, onLogoClick, logoActive, logoLabel, 
               >
                 {logo}
               </button>
-            ) : logo}
+            ) : null}
             <span className="truncate font-semibold">{t(lang, 'title')}</span>
           </div>
           <div className="flex shrink-0 items-center gap-2">
@@ -821,7 +867,8 @@ const JoinForm = ({ onJoin, error, lang }) => {
   );
 };
 
-// yesLabel / noLabel replace YES / NO, e.g. with the duellists' names.
+// yesLabel / noLabel replace YES / NO, e.g. with the duellists' names. With
+// names, neither choice is the "bad" one, so both buttons are green.
 const BetForm = ({ player, onBet, error, lang, yesLabel, noLabel }) => {
   const [amount, setAmount] = useState('');
   if (!player) return null;
@@ -870,7 +917,7 @@ const BetForm = ({ player, onBet, error, lang, yesLabel, noLabel }) => {
       </div>
       <div className="grid grid-cols-2 gap-2 pt-1">
         <Button variant="success" disabled={!validAmount} onClick={() => onBet(true, parsed)}><span className="truncate">{yesLabel || t(lang, 'yes')}</span></Button>
-        <Button variant="danger" disabled={!validAmount} onClick={() => onBet(false, parsed)}><span className="truncate">{noLabel || t(lang, 'no')}</span></Button>
+        <Button variant={noLabel ? 'success' : 'danger'} disabled={!validAmount} onClick={() => onBet(false, parsed)}><span className="truncate">{noLabel || t(lang, 'no')}</span></Button>
       </div>
       <p className="text-xs text-zinc-500">{t(lang, 'betRange', MIN_BET, maxBet)}</p>
       {error && <p className="text-sm text-rose-600">{error}</p>}
@@ -1059,9 +1106,11 @@ const BetYouCantGame = () => {
   // keep indexing gs.players[myPlayerId] as before.
   const [myPlayerId, setMyPlayerId] = useState(null);
   const [gs, setGs] = useState(null);
-  // Opening the site without a game id creates one straight away, so there
-  // is always something to load first.
-  const [loading, setLoading] = useState(true);
+  // Without a game id the site opens on the home page, which creates a game
+  // on request; with one, the game loads first.
+  const [loading, setLoading] = useState(!!urlGameId);
+  const [creating, setCreating] = useState(false);
+  const [createError, setCreateError] = useState(null);
   const [apiError, setApiError] = useState(null);
   const [betError, setBetError] = useState(null);
   const [now, setNow] = useState(Date.now());
@@ -1297,7 +1346,11 @@ const BetYouCantGame = () => {
     }
   };
 
+  // Creates a game from the home page and moves on to its lobby. The game
+  // gets its own history entry, so Back returns to the home page.
   const createGame = async () => {
+    setCreating(true);
+    setCreateError(null);
     try {
       const res = await fetch(`${apiBase()}/${viewerQuery()}`, {
         method: 'POST',
@@ -1306,24 +1359,27 @@ const BetYouCantGame = () => {
       });
       const data = await res.json();
       if (!res.ok) {
-        setApiError(data.error || t(lang, 'couldNotCreateGame'));
+        setCreateError(data.error || t(lang, 'couldNotCreateGame'));
         return;
       }
+      const url = new URL(window.location.origin + window.location.pathname);
+      url.searchParams.set('g', data.gameId);
+      window.history.pushState(null, '', url.toString());
       setGameId(data.gameId);
       applyState(data.state);
-      const url = new URL(window.location.href);
-      url.searchParams.set('g', data.gameId);
-      window.history.replaceState(null, '', url.toString());
     } catch (e) {
-      setApiError(t(lang, 'cantReachIsItRunning'));
+      setCreateError(t(lang, 'cantReachIsItRunning'));
     } finally {
-      setLoading(false);
+      setCreating(false);
     }
   };
 
+  // The page's state follows the URL it was opened with, so moving through
+  // history (Back from a new game to the home page) reloads it.
   useEffect(() => {
-    if (!urlGameId) createGame();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const onPop = () => window.location.reload();
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
   }, []);
 
   // Closing the tab mid-game would cost a player their seat (their identity
@@ -1430,6 +1486,8 @@ const BetYouCantGame = () => {
   };
 
   const recordResult = (success, detail) => post('/result', { success, detail });
+  const requestReplace = () => post('/replaceTask');
+  const voteReplace = (accept) => post('/replaceVote', { accept });
   const chooseOpponent = (player) => post('/duelOpponent', { playerId: player.id, name: player.name });
   const nextTurn = () => post('/nextTurn');
   const endGame = () => post('/end');
@@ -1522,6 +1580,48 @@ const BetYouCantGame = () => {
   const shell = (children, actions, logoProps) => (
     <AppShell lang={lang} setLang={setLang} actions={<>{actions}{tvToggle}</>} {...logoProps}>{children}</AppShell>
   );
+
+  if (!gameId) {
+    const kinds = [
+      ['skillChallenge', 'landingSkill'],
+      ['mentalChallenge', 'landingMental'],
+      ['musicChallenge', 'landingMusic'],
+      ['duelChallenge', 'landingDuel'],
+    ];
+    return shell(
+      <div className="mx-auto w-full max-w-3xl space-y-6 py-4 sm:py-12">
+        <Card className="p-6 text-center sm:p-10">
+          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{t(lang, 'title')}</h1>
+          <p className="mt-3 text-lg text-zinc-700">{t(lang, 'landingTagline')}</p>
+          <p className="mx-auto mt-3 max-w-xl text-zinc-600">{t(lang, 'landingIntro')}</p>
+          <Button className="mt-8 w-full sm:w-auto sm:min-w-[260px]" onClick={createGame} disabled={creating}>
+            {creating ? t(lang, 'creatingGame') : t(lang, 'createGameBtn')}
+          </Button>
+          {createError && <p className="mt-3 text-sm text-rose-600">{createError}</p>}
+          <p className="mx-auto mt-4 max-w-md text-sm text-zinc-500">{t(lang, 'landingNote')}</p>
+        </Card>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {kinds.map(([title, text]) => (
+            <Card key={title} className="p-5">
+              <h2 className="font-semibold">{t(lang, title)}</h2>
+              <p className="mt-1 text-sm text-zinc-600">{t(lang, text)}</p>
+            </Card>
+          ))}
+        </div>
+        <Card className="p-5 sm:p-6">
+          <h2 className="font-semibold">{t(lang, 'howToPlayTitle')}</h2>
+          <ol className="mt-3 space-y-2 text-sm text-zinc-600">
+            {['howToPlay1', 'howToPlay2', 'howToPlay3', 'howToPlay4'].map((key, i) => (
+              <li key={key} className="flex gap-3">
+                <span className="w-4 shrink-0 font-semibold tabular-nums text-zinc-400">{i + 1}</span>
+                <span>{t(lang, key)}</span>
+              </li>
+            ))}
+          </ol>
+        </Card>
+      </div>
+    );
+  }
 
   if (apiError && !gs) {
     return shell(
@@ -1678,6 +1778,48 @@ const BetYouCantGame = () => {
   const waitingContinue = !iAmCurrent && <Hint>{t(lang, 'waitingContinue', currentPlayer.name)}</Hint>;
   const typeLabel = (type) => t(lang, `${type}Challenge`);
 
+  // Skill and mental questions can be swapped for another of the same kind
+  // before the challenge starts, if one of the other players agrees (the
+  // first answer decides). The server has the final say.
+  const canReplace = currentTask && (currentTask.type === 'skill' || currentTask.type === 'mental') &&
+    (gs.phase === 'betting' || gs.phase === 'revealBlindTask') && gs.players.length >= 2;
+  const replaceButton = iAmCurrent && canReplace && !gs.replaceRequested && (
+    <button
+      type="button"
+      onClick={requestReplace}
+      title={t(lang, 'replaceTask')}
+      aria-label={t(lang, 'replaceTask')}
+      className="grid h-9 w-9 place-items-center rounded-lg text-zinc-400 transition-colors hover:bg-zinc-200/60 hover:text-zinc-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+    >
+      <RefreshIcon />
+    </button>
+  );
+  let replaceBlock = null;
+  if (gs.replaceRequested) {
+    replaceBlock = iAmCurrent ? (
+      <Notice tone="accent">{t(lang, 'replaceAsked')}</Notice>
+    ) : myPlayerId !== null ? (
+      <Notice tone="warning">
+        <p>{t(lang, 'replaceAskOther', currentPlayer.name)}</p>
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <Button size="md" variant="success" onClick={() => voteReplace(true)}>{t(lang, 'replaceYes')}</Button>
+          <Button size="md" variant="secondary" onClick={() => voteReplace(false)}>{t(lang, 'replaceNo')}</Button>
+        </div>
+      </Notice>
+    ) : (
+      <Notice>{t(lang, 'replaceWaitOther', currentPlayer.name)}</Notice>
+    );
+  } else if (gs.replaceAnswer) {
+    replaceBlock = gs.replaceAnswer.accepted ? (
+      <Notice tone="success">
+        {t(lang, 'replaceAccepted', gs.replaceAnswer.by)}
+        {gs.phase === 'betting' && ` ${t(lang, 'replaceBetsReset')}`}
+      </Notice>
+    ) : (
+      <Notice>{t(lang, 'replaceDeclined', gs.replaceAnswer.by)}</Notice>
+    );
+  }
+
   let phaseView = null;
 
   if (gs.phase === 'playing') {
@@ -1759,11 +1901,12 @@ const BetYouCantGame = () => {
           ? <Notice tone="warning" className="mb-6">{t(lang, 'blindBettingWarning')}</Notice>
           : currentTask
             ? <div className="mb-6 space-y-3">
-                <TaskCard text={currentTask.text} meta={taskTimeText(currentTask)} />
+                <TaskCard text={currentTask.text} meta={taskTimeText(currentTask)} action={replaceButton} />
                 <SongCard track={gs.track} lang={lang} hiddenText={songHiddenText} />
                 {opponent && <p className="text-sm text-zinc-500">{t(lang, 'duelBetHint')}</p>}
               </div>
             : <div className="mb-6"><TaskCard muted text={t(lang, tvMode ? 'taskHiddenTV' : 'taskHiddenUntilBets')} /></div>}
+        {!isBlind && replaceBlock && <div className="-mt-3 mb-6">{replaceBlock}</div>}
 
         <div className="grid gap-6 lg:grid-cols-2">
           <div>
@@ -1796,7 +1939,7 @@ const BetYouCantGame = () => {
         </div>
 
         <div className="mt-6 border-t border-zinc-100 pt-6">
-          <Button block onClick={isBlind ? revealBlindTask : startChallenge} disabled={betsCount < betsNeeded || !iAmCurrent}>
+          <Button block onClick={isBlind ? revealBlindTask : startChallenge} disabled={betsCount < betsNeeded || !iAmCurrent || gs.replaceRequested}>
             {isBlind ? t(lang, 'allBetsRevealChallenge') : t(lang, 'allBetsStartChallenge')}
           </Button>
           {betsCount >= betsNeeded && waitingContinue}
@@ -1807,8 +1950,9 @@ const BetYouCantGame = () => {
     phaseView = (
       <Panel eyebrow={typeLabel(currentTask.type)} title={t(lang, 'challengeRevealed')}>
         <div className="space-y-3">
-          <TaskCard text={currentTask.text} meta={taskTimeText(currentTask)} />
+          <TaskCard text={currentTask.text} meta={taskTimeText(currentTask)} action={replaceButton} />
           <SongCard track={gs.track} lang={lang} hiddenText={songHiddenText} />
+          {replaceBlock}
         </div>
         <div className="mt-6">
           <h3 className="mb-2 text-sm font-semibold">{t(lang, 'betsPlacedTitle')}</h3>
@@ -1816,7 +1960,7 @@ const BetYouCantGame = () => {
           <p className="mt-2 text-xs text-zinc-400">{t(lang, 'betsSecretNote')}</p>
         </div>
         <div className="mt-6 border-t border-zinc-100 pt-6">
-          <Button block onClick={startChallenge} disabled={!iAmCurrent}>{t(lang, 'startChallengeBtn')}</Button>
+          <Button block onClick={startChallenge} disabled={!iAmCurrent || gs.replaceRequested}>{t(lang, 'startChallengeBtn')}</Button>
           {waitingContinue}
         </div>
       </Panel>

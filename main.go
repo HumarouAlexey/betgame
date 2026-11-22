@@ -58,6 +58,13 @@ type Bet struct {
 	Amount      int  `json:"amount"`
 }
 
+// ReplaceAnswer is the first answer to a request to replace the question:
+// one yes swaps it, one no keeps it, whichever comes first.
+type ReplaceAnswer struct {
+	By       string `json:"by"`
+	Accepted bool   `json:"accepted"`
+}
+
 type GameState struct {
 	Phase            string      `json:"phase"`
 	Players          []Player    `json:"players"`
@@ -90,9 +97,15 @@ type GameState struct {
 	// ResultDetail is what a phone mini-game measured, shown with the
 	// results.
 	ResultDetail string `json:"resultDetail"`
-	BetsCount    int    `json:"betsCount"`
-	BetPlacedBy  []int  `json:"betPlacedBy"`
-	You          *int   `json:"you"`
+	// ReplaceRequested is set while the performer's request to swap the
+	// question for another one waits for the other players' answer.
+	ReplaceRequested bool `json:"replaceRequested"`
+	// ReplaceAnswer is how the last such request was answered, shown to
+	// everyone until the turn moves on.
+	ReplaceAnswer *ReplaceAnswer `json:"replaceAnswer"`
+	BetsCount     int            `json:"betsCount"`
+	BetPlacedBy   []int          `json:"betPlacedBy"`
+	You           *int           `json:"you"`
 	// ServerNow is the server's clock at the moment of the response, so
 	// clients can run countdowns against server time rather than their own
 	// (possibly skewed) clocks.
@@ -376,6 +389,8 @@ var errMessages = map[string]errMsg{
 	"noSong":             {"there is no song in play", "сейчас песня не играет"},
 	"duelistNoBet":       {"you're in the duel, so you can't bet on it", "ты участвуешь в дуэли, поэтому не можешь на неё ставить"},
 	"invalidOpponent":    {"choose another player as your opponent", "выберите соперником другого игрока"},
+	"cantReplace":        {"this question can't be replaced now", "этот вопрос сейчас нельзя заменить"},
+	"performerNoVote":    {"the other players decide whether to replace the question", "заменять ли вопрос, решают другие игроки"},
 }
 
 // writeErrKey writes an error message in the language requested via ?lang=ru
@@ -757,6 +772,7 @@ func handleStartChallenge(w http.ResponseWriter, r *http.Request, id string) {
 		g.state.PerformEndsAt = &ends
 	}
 	g.state.Phase = "performing"
+	g.state.ReplaceRequested = false
 	respondState(w, r, g)
 }
 
@@ -922,6 +938,104 @@ func (g *Game) startTurn(idx int) {
 	g.state.SongRevealed = false
 	g.state.DuelOpponent = nil
 	g.state.ResultDetail = ""
+	g.state.ReplaceRequested = false
+	g.state.ReplaceAnswer = nil
+}
+
+// canReplaceTask says whether the current question may be swapped for
+// another one of the same kind: only skill and mental questions, only
+// before the challenge starts, and only while the performer can read it.
+func (g *Game) canReplaceTask() bool {
+	s := &g.state
+	if s.CurrentTaskType == nil || s.CurrentTaskIndex == nil || len(s.Players) < 2 {
+		return false
+	}
+	switch t := *s.CurrentTaskType; {
+	case t != "skill" && t != "mental":
+		return false
+	case s.Phase == "revealBlindTask":
+		return true
+	case s.Phase != "betting":
+		return false
+	}
+	// A mental question stays hidden from the performer until all bets are in.
+	return *s.CurrentTaskType != "mental" || len(s.Bets) >= len(s.Players)-1
+}
+
+// handleReplaceTask lets the performer ask to swap the question; the other
+// players then get to answer (see handleReplaceVote).
+func handleReplaceTask(w http.ResponseWriter, r *http.Request, id string) {
+	g, ok := getGame(id)
+	if !ok {
+		writeErrKey(w, r, 404, "gameNotFound")
+		return
+	}
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if !requireCurrentPlayer(w, r, g) {
+		return
+	}
+	if !g.canReplaceTask() {
+		writeErrKey(w, r, 409, "cantReplace")
+		return
+	}
+	g.state.ReplaceRequested = true
+	g.state.ReplaceAnswer = nil
+	respondState(w, r, g)
+}
+
+type replaceVoteReq struct {
+	Accept bool `json:"accept"`
+}
+
+// handleReplaceVote takes the first answer from any other player: yes
+// deals a new question of the same kind, no leaves it as it is. Bets placed
+// on the old question (not blind ones) are returned, since they were made
+// knowing what it was.
+func handleReplaceVote(w http.ResponseWriter, r *http.Request, id string) {
+	g, ok := getGame(id)
+	if !ok {
+		writeErrKey(w, r, 404, "gameNotFound")
+		return
+	}
+	var req replaceVoteReq
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeErrKey(w, r, 400, "badRequest")
+		return
+	}
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	viewerID := viewerFromRequest(g, r)
+	if viewerID == nil {
+		writeErrKey(w, r, 403, "mustJoinFirst")
+		return
+	}
+	if *viewerID == g.state.CurrentPlayerIdx {
+		writeErrKey(w, r, 403, "performerNoVote")
+		return
+	}
+	// Someone else answered first, or the moment has passed.
+	if !g.state.ReplaceRequested || !g.canReplaceTask() {
+		respondState(w, r, g)
+		return
+	}
+	s := &g.state
+	if req.Accept {
+		var idx int
+		switch *s.CurrentTaskType {
+		case "skill":
+			idx, s.UsedSkillTasks = pickUnused(skillTaskCount, s.UsedSkillTasks)
+		case "mental":
+			idx, s.UsedMentalTasks = pickUnused(mentalTaskCount, s.UsedMentalTasks)
+		}
+		s.CurrentTaskIndex = &idx
+		if s.Phase == "betting" {
+			s.Bets = map[int]Bet{}
+		}
+	}
+	s.ReplaceRequested = false
+	s.ReplaceAnswer = &ReplaceAnswer{By: s.Players[*viewerID].Name, Accepted: req.Accept}
+	respondState(w, r, g)
 }
 
 // removePlayer takes player k out of the game. Players are addressed by
@@ -1000,6 +1114,10 @@ func (g *Game) removePlayer(k int) {
 		}
 	case k < s.CurrentPlayerIdx:
 		s.CurrentPlayerIdx--
+	}
+	// Nobody left to answer a request to replace the question.
+	if len(s.Players) < 2 {
+		s.ReplaceRequested = false
 	}
 	// A duel with nobody left to challenge is called off.
 	if s.Phase == "duelPick" && len(s.Players) < 2 {
@@ -1108,6 +1226,10 @@ func apiHandler(w http.ResponseWriter, r *http.Request) {
 		handleReveal(w, r, id)
 	case action == "duelOpponent" && r.Method == http.MethodPost:
 		handleDuelOpponent(w, r, id)
+	case action == "replaceTask" && r.Method == http.MethodPost:
+		handleReplaceTask(w, r, id)
+	case action == "replaceVote" && r.Method == http.MethodPost:
+		handleReplaceVote(w, r, id)
 	case action == "startChallenge" && r.Method == http.MethodPost:
 		handleStartChallenge(w, r, id)
 	case action == "bet" && r.Method == http.MethodPost:
