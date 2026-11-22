@@ -52,17 +52,19 @@ needed). Everyone else sees the answer while betting; the performer sees
 it once they tap "I've answered", the clip runs out, or the results are in.
 
 Clips are Deezer's free 30-second previews (no account or API key). Songs
-come from two pools: international hits (Deezer's chart, mostly in
-English) and Russian hits (three public Deezer playlists: hits of the
-2000s, hits of 2025 and Russian rock). If more than half the players have
+come from two pools: international hits (20 songs each from public Deezer
+playlists: the biggest hits of the 2000s, 2010s and 2020s, and party,
+summer, dance and pop rock hits of the 2000s and 2010s) and
+Russian hits (public Deezer playlists: hits of the 2000s, of 2016–2020,
+of 2022 and of 2024, and Russian rock). If more than half the players have
 the page in Russian, each song comes from either pool, half and half;
 otherwise every song is from the international pool. The language is
 whatever each player has picked with the EN / RU switch.
 
 To use other playlists, start the server with their ids (the number in a
-playlist's link). `BETGAME_DEEZER_PLAYLIST` replaces the chart, and
-`BETGAME_DEEZER_RU_PLAYLISTS` (comma-separated) replaces the Russian
-playlists:
+playlist's link). `BETGAME_DEEZER_PLAYLIST` replaces the international playlists and
+`BETGAME_DEEZER_RU_PLAYLISTS` the Russian ones; both take a
+comma-separated list, and every song of each playlist is used:
 
     BETGAME_DEEZER_PLAYLIST=1234567890 BETGAME_DEEZER_RU_PLAYLISTS=111,222 ./betgame
 

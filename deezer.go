@@ -18,8 +18,11 @@ import (
 // Song challenges play a 30-second preview from Deezer's public API, which
 // needs no key. Songs come from two pools, refreshed in the background so
 // dealing a song never waits on the network:
-//   - international hits: Deezer's chart (mostly English), or the playlist
-//     named by BETGAME_DEEZER_PLAYLIST;
+//   - international hits: the top 20 of a "greatest hits" playlist for each
+//     of the 2000s, 2010s and 2020s, plus 20 each from party, summer, dance
+//     and pop rock playlists of the 2000s and 2010s, or the comma-separated
+//     playlists in
+//     BETGAME_DEEZER_PLAYLIST (all of each);
 //   - Russian hits: a few public playlists, or the comma-separated ones in
 //     BETGAME_DEEZER_RU_PLAYLISTS.
 // A game where most players have the page in Russian gets both pools, half
@@ -49,9 +52,35 @@ const (
 	poolRU = "ru"
 )
 
+// trackSource is a Deezer playlist a pool is filled from. Limit, if set,
+// takes only its first that many playable tracks not already in the pool,
+// so that a playlist ordered best-first adds just its best known songs.
+type trackSource struct {
+	Playlist string
+	Limit    int
+}
+
+// defaultInternationalSources are the top 20 of public Deezer playlists:
+// the biggest hits of the 2000s (Topsify), the 2010s (Topsify) and the
+// 2020s, then party, dance, summer and pop rock hits of the 2000s and
+// 2010s (all but the Topsify ones by Deezer's editors).
+var defaultInternationalSources = []trackSource{
+	{"11153531204", 20}, // 00s Hits: 100 Greatest Songs of the 2000s
+	{"11153461484", 20}, // 10s Hits: 100 Greatest Songs of the 2010s
+	{"13650084141", 20}, // 20s Hits
+	{"1977689462", 20},  // 00s Party Hits
+	{"715215865", 20},   // 10s Party Hits
+	{"2159765062", 20},  // 10s Dance
+	{"6080610264", 20},  // 00s Summer Hits
+	{"5922972724", 20},  // 10s Summer Hits
+	{"8074584322", 20},  // 2000s Pop Rock
+	{"8074581462", 20},  // 2010s Pop Rock
+}
+
 // defaultRussianPlaylists are public Deezer playlists: Russian hits of the
-// 2000s, Russian hits of 2025, and Russian rock.
-var defaultRussianPlaylists = []string{"11037907182", "13750793941", "3459300842"}
+// 2000s, Russian hits of 2016–2020, Russian hits of 2022 and of 2024, and
+// Russian rock.
+var defaultRussianPlaylists = []string{"11037907182", "14385172361", "10458093762", "12390599043", "3459300842"}
 
 var (
 	tracksMu sync.Mutex
@@ -106,38 +135,39 @@ func deezerGet(path string, v interface{}) error {
 	return json.Unmarshal(raw, v)
 }
 
-func playlistPath(id string) string {
-	return "/playlist/" + url.PathEscape(id) + "/tracks?limit=1000"
-}
-
-// poolSources lists the Deezer API paths each pool is filled from.
-func poolSources() map[string][]string {
-	en := []string{"/chart/0/tracks?limit=100"}
-	if id := strings.TrimSpace(os.Getenv("BETGAME_DEEZER_PLAYLIST")); id != "" {
-		en = []string{playlistPath(id)}
-	}
-	ruIDs := defaultRussianPlaylists
-	if v := os.Getenv("BETGAME_DEEZER_RU_PLAYLISTS"); strings.TrimSpace(v) != "" {
-		ruIDs = nil
-		for _, id := range strings.Split(v, ",") {
-			if id = strings.TrimSpace(id); id != "" {
-				ruIDs = append(ruIDs, id)
-			}
+// playlistsFromEnv reads a comma-separated list of playlist ids from the
+// environment variable name, taking all of each; nil if it's unset.
+func playlistsFromEnv(name string) []trackSource {
+	var list []trackSource
+	for _, id := range strings.Split(os.Getenv(name), ",") {
+		if id = strings.TrimSpace(id); id != "" {
+			list = append(list, trackSource{Playlist: id})
 		}
 	}
-	ru := make([]string, len(ruIDs))
-	for i, id := range ruIDs {
-		ru[i] = playlistPath(id)
-	}
-	return map[string][]string{poolEN: en, poolRU: ru}
+	return list
 }
 
-// fetchTracks returns the playable tracks at a chart or playlist path.
-func fetchTracks(path string) ([]Track, error) {
+// poolSources lists the playlists each pool is filled from.
+func poolSources() map[string][]trackSource {
+	en := playlistsFromEnv("BETGAME_DEEZER_PLAYLIST")
+	if en == nil {
+		en = defaultInternationalSources
+	}
+	ru := playlistsFromEnv("BETGAME_DEEZER_RU_PLAYLISTS")
+	if ru == nil {
+		for _, id := range defaultRussianPlaylists {
+			ru = append(ru, trackSource{Playlist: id})
+		}
+	}
+	return map[string][]trackSource{poolEN: en, poolRU: ru}
+}
+
+// fetchTracks returns the playable tracks of a playlist, in its order.
+func fetchTracks(src trackSource) ([]Track, error) {
 	var resp struct {
 		Data []deezerTrack `json:"data"`
 	}
-	if err := deezerGet(path, &resp); err != nil {
+	if err := deezerGet("/playlist/"+url.PathEscape(src.Playlist)+"/tracks?limit=1000", &resp); err != nil {
 		return nil, err
 	}
 	list := make([]Track, 0, len(resp.Data))
@@ -153,19 +183,24 @@ func fetchTracks(path string) ([]Track, error) {
 // the pool keeps its previous tracks if none of its sources answered.
 func refreshTracks() error {
 	var errs []error
-	for pool, paths := range poolSources() {
+	for pool, sources := range poolSources() {
 		seen := map[int64]bool{}
 		var list []Track
-		for _, path := range paths {
-			tracks, err := fetchTracks(path)
+		for _, src := range sources {
+			tracks, err := fetchTracks(src)
 			if err != nil {
-				errs = append(errs, fmt.Errorf("%s: %w", path, err))
+				errs = append(errs, fmt.Errorf("playlist %s: %w", src.Playlist, err))
 				continue
 			}
+			added := 0
 			for _, t := range tracks {
+				if src.Limit > 0 && added == src.Limit {
+					break
+				}
 				if !seen[t.ID] {
 					seen[t.ID] = true
 					list = append(list, t)
+					added++
 				}
 			}
 		}
