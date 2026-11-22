@@ -746,8 +746,9 @@ const AppShell = ({ lang, setLang, actions, onLogoClick, logoActive, logoLabel, 
   return (
     <div className="flex min-h-[100dvh] flex-col bg-zinc-50 pb-[env(safe-area-inset-bottom)] font-sans text-zinc-900 antialiased">
       <header className="sticky top-0 z-40 border-b border-zinc-200 bg-white/90 pt-[env(safe-area-inset-top)] backdrop-blur">
-        <div className="flex h-14 items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-          <div className="flex min-w-0 items-center gap-2.5">
+        {/* Three columns with equal sides keep the title in the middle. */}
+        <div className="grid h-14 grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-center gap-3 px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center">
             {onLogoClick ? (
               <button
                 type="button"
@@ -763,9 +764,9 @@ const AppShell = ({ lang, setLang, actions, onLogoClick, logoActive, logoLabel, 
                 {logo}
               </button>
             ) : null}
-            <span className="truncate font-semibold">{t(lang, 'title')}</span>
           </div>
-          <div className="flex shrink-0 items-center gap-2">
+          <span className="truncate text-center font-semibold">{t(lang, 'title')}</span>
+          <div className="flex items-center justify-end gap-2">
             {actions}
             <LanguageSwitcher lang={lang} setLang={setLang} />
           </div>
@@ -1593,8 +1594,7 @@ const BetYouCantGame = () => {
     return shell(
       <div className="mx-auto w-full max-w-3xl space-y-6 py-4 sm:py-12">
         <Card className="p-6 text-center sm:p-10">
-          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{t(lang, 'title')}</h1>
-          <p className="mt-3 text-lg text-zinc-700">{t(lang, 'landingTagline')}</p>
+          <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 sm:text-3xl">{t(lang, 'landingTagline')}</h1>
           <p className="mx-auto mt-3 max-w-xl text-zinc-600">{t(lang, 'landingIntro')}</p>
           <Button className="mt-8 w-full sm:w-auto sm:min-w-[260px]" onClick={createGame} disabled={creating}>
             {creating ? t(lang, 'creatingGame') : t(lang, 'createGameBtn')}
