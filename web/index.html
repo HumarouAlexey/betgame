@@ -98,7 +98,7 @@ const STRINGS = {
     gameOverTitle: 'Game Over!',
     winnerLabel: (name) => `Winner: ${name}`,
     playAgain: 'Play Again',
-    landingTagline: 'A party game of dares and bets for your phones.',
+    landingTagline: 'Fun challenges and bets for the whole group.',
     landingIntro: "Take turns rolling the dice and taking on challenges, while everyone else bets on whether you'll pull it off. Whoever ends up with the most money wins.",
     landingSkill: 'Fold, flip, catch, balance: tricky little tasks for your hands.',
     landingMental: 'Riddles and quick sums against the clock.',
@@ -106,7 +106,8 @@ const STRINGS = {
     landingDuel: 'Pick an opponent and face them head to head.',
     createGameBtn: 'Create a game',
     creatingGame: 'Creating…',
-    landingNote: "You'll get a link and a QR code: everyone joins on their own phone. A TV can show the game too.",
+    landingNote: "You'll get a link and a QR code: everyone joins on their own phone.",
+    landingNoteTV: 'A TV can show the game too.',
     endGame: 'End Game',
     endGameConfirmTitle: 'End the game for everyone?',
     endGameConfirmBody: "Everyone will see the final standings, and this game can't be continued.",
@@ -269,15 +270,16 @@ const STRINGS = {
     gameOverTitle: 'Игра окончена!',
     winnerLabel: (name) => `Победитель: ${name}`,
     playAgain: 'Играть снова',
-    landingTagline: 'Игра на спор и ставки для компании с телефонами.',
-    landingIntro: 'По очереди бросайте кубик и выполняйте задания, а остальные ставят, справитесь вы или нет. Побеждает тот, у кого в конце больше всех денег.',
+    landingTagline: 'Весёлые испытания и ставки для всей компании.',
+    landingIntro: 'По очереди бросайте кубик и выполняйте задания, а остальные делают ставки, справитесь вы или нет. Побеждает тот, у кого в конце больше всех денег.',
     landingSkill: 'Сложить, подбросить, поймать, удержать: каверзные задания для рук.',
     landingMental: 'Загадки и быстрый счёт на время.',
     landingMusic: 'Узнайте исполнителя по 30-секундному отрывку.',
     landingDuel: 'Выберите соперника и сразитесь один на один.',
     createGameBtn: 'Создать игру',
     creatingGame: 'Создаём…',
-    landingNote: 'Вы получите ссылку и QR-код: каждый присоединяется со своего телефона. Игру можно вывести и на телевизор.',
+    landingNote: 'Вы получите ссылку и QR-код: каждый присоединяется со своего телефона.',
+    landingNoteTV: 'Игру можно вывести и на телевизор.',
     endGame: 'Завершить игру',
     endGameConfirmTitle: 'Завершить игру для всех?',
     endGameConfirmBody: 'Все увидят итоговую таблицу, а продолжить эту игру будет нельзя.',
@@ -1598,7 +1600,7 @@ const BetYouCantGame = () => {
             {creating ? t(lang, 'creatingGame') : t(lang, 'createGameBtn')}
           </Button>
           {createError && <p className="mt-3 text-sm text-rose-600">{createError}</p>}
-          <p className="mx-auto mt-4 max-w-md text-sm text-zinc-500">{t(lang, 'landingNote')}</p>
+          <p className="mx-auto mt-4 max-w-md text-sm text-zinc-500">{t(lang, 'landingNote')}<br />{t(lang, 'landingNoteTV')}</p>
         </Card>
         <div className="grid gap-3 sm:grid-cols-2">
           {kinds.map(([title, text]) => (
