@@ -587,7 +587,8 @@ const RulesPage = ({ lang }) => (
 // what everyone ends up with if the performer succeeds or fails, with the
 // reason next to each amount. The amounts are worked out here from the
 // bets, so they can't disagree with them.
-const RulesExample = ({ example: ex }) => {
+// stacked puts the two outcomes one under the other, for a narrow column.
+const RulesExample = ({ example: ex, stacked }) => {
   const total = ex.bets.reduce((sum, b) => sum + b.amount, 0);
   const Person = ({ initial, main }) => (
     <span className={cx('grid h-8 w-8 shrink-0 place-items-center rounded-full text-sm font-bold',
@@ -637,7 +638,7 @@ const RulesExample = ({ example: ex }) => {
           </li>
         ))}
       </ul>
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+      <div className={cx('mt-4 grid gap-3', !stacked && 'sm:grid-cols-2')}>
         {outcome(true)}
         {outcome(false)}
       </div>
@@ -2042,6 +2043,7 @@ const BetYouCantGame = () => {
                 </li>
               ))}
             </ol>
+            <RulesExample example={RULES[lang].find(section => section.example).example} stacked />
             <RulesLink lang={lang} className="mt-4 inline-block" />
           </Card>
           <p className="px-1 text-xs text-zinc-400">{t(lang, 'sameNetworkNote')}</p>
