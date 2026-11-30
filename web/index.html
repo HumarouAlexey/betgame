@@ -1941,6 +1941,7 @@ const BetYouCantGame = () => {
               </li>
             ))}
           </ol>
+          <RulesExample example={RULES[lang].find(section => section.example).example} />
           <RulesLink lang={lang} className="mt-4 inline-block" />
         </Card>
       </div>
