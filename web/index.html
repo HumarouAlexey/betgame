@@ -439,12 +439,18 @@ const RULES = {
       'Ставки тайные: никто не видит, кто сколько и на что поставил, пока не объявлен результат.',
       'Испытание начинается, когда поставили все.',
     ] },
-    { title: 'Результат и деньги', items: [
+    { title: 'Результат и деньги', example: {
+      caption: 'Пример для трёх игроков: главный игрок выполняет задание, А ставит €20, Б ставит €10. Все четыре варианта ставок:',
+      performer: 'Главный игрок', initial: 'Г',
+      bets: [{ name: 'А', amount: 20 }, { name: 'Б', amount: 10 }],
+      yes: 'Да', no: 'Нет', variant: 'Вариант',
+      success: 'Справился', fail: 'Не справился',
+      note: 'Если справился, главный игрок забирает сумму всех ставок: 20 + 10 = €30.',
+    }, items: [
       'Результат честно отмечает тот, кто выполнял испытание (кроме мини-игр, там решает телефон).',
       'Угадали исход — получаете сумму своей ставки. Не угадали — теряете её.',
       'Если игрок справился, он забирает себе сумму всех ставок. Если не справился — не получает ничего и ничего не теряет.',
       'В дуэли сумму всех ставок забирает победитель дуэли, кто бы им ни оказался.',
-      'Пример: Б поставил €20 на «Да», В — €10 на «Нет», и А справился. Б получает +€20, В теряет €10, А получает €30.',
       'Если после испытания у кого-то осталось €10 или меньше, банк добавляет ему €100, чтобы он мог продолжать.',
     ] },
     { title: 'Замена вопроса', items: [
@@ -455,6 +461,7 @@ const RULES = {
     ] },
     { title: 'Конец игры', items: [
       'Игра идёт, сколько захотите. Завершить её может игрок, чей сейчас ход, кнопкой «Завершить игру».',
+      'Лучше играть чётное число кругов: 2, 4, 6… Из-за порядка «змейкой» (1-2-3, потом 3-2-1) за каждые два круга все сходят одинаково и в равных условиях, и деньги распределятся честнее.',
       'Побеждает тот, у кого больше всех денег.',
     ] },
     { title: 'Полезное', items: [
@@ -499,12 +506,18 @@ const RULES = {
       'Bets are secret: nobody sees who bet what until the result is in.',
       'The challenge starts once everyone has bet.',
     ] },
-    { title: 'Results and money', items: [
+    { title: 'Results and money', example: {
+      caption: 'Example with three players: the performer takes on the task, A bets €20 and B bets €10. All four ways they can bet:',
+      performer: 'Performer', initial: 'P',
+      bets: [{ name: 'A', amount: 20 }, { name: 'B', amount: 10 }],
+      yes: 'Yes', no: 'No', variant: 'Case',
+      success: 'Succeeds', fail: 'Fails',
+      note: 'On success the performer takes the total of all bets: 20 + 10 = €30.',
+    }, items: [
       'The performer honestly records the result (except in mini-games, where the phone decides).',
       'Bet right and you win the amount you bet. Bet wrong and you lose it.',
       "If the performer succeeds, they take the total of all bets. If they fail, they get nothing and lose nothing.",
       'In a duel, the winner of the duel takes the total of all bets, whoever they are.',
-      'Example: B bets €20 on "Yes", C bets €10 on "No", and A succeeds. B gets +€20, C loses €10, A gets €30.',
       'Anyone left with €10 or less after a challenge gets €100 from the bank, so they can keep playing.',
     ] },
     { title: 'Replacing the question', items: [
@@ -515,6 +528,7 @@ const RULES = {
     ] },
     { title: 'End of the game', items: [
       'Play as long as you like. The player whose turn it is can end the game with "End game".',
+      'It is best to play an even number of rounds: 2, 4, 6… Because turns snake back and forth (1-2-3, then 3-2-1), every two rounds give everyone the same turns on equal terms, so the money ends up shared out more fairly.',
       'Whoever has the most money wins.',
     ] },
     { title: 'Good to know', items: [
@@ -543,10 +557,84 @@ const RulesPage = ({ lang }) => (
             </li>
           ))}
         </ul>
+        {section.example && <RulesExample example={section.example} />}
       </Card>
     ))}
   </div>
 );
+
+// A worked example under a rules section: every way the bettors can bet
+// (each "yes" or "no"), and what everyone gets if the performer succeeds
+// or fails. The amounts are worked out here from the bets, so they can't
+// disagree with them.
+const RulesExample = ({ example: ex }) => {
+  const total = ex.bets.reduce((sum, b) => sum + b.amount, 0);
+  const money = (v) => (v > 0 ? `+€${v}` : v < 0 ? `−€${-v}` : '€0');
+  const tone = (v) => (v > 0 ? 'text-emerald-600' : v < 0 ? 'text-rose-600' : 'text-zinc-400');
+  // Every combination of yes/no, starting with everyone on "yes".
+  const cases = [];
+  for (let mask = 0; mask < 1 << ex.bets.length; mask++) {
+    cases.push(ex.bets.map((b, i) => ({ ...b, yes: !(mask & (1 << (ex.bets.length - 1 - i))) })));
+  }
+  const Person = ({ initial, main, small }) => (
+    <span className={cx('grid shrink-0 place-items-center rounded-full font-bold',
+      small ? 'h-6 w-6 text-xs' : 'h-8 w-8 text-sm',
+      main ? 'bg-indigo-600 text-white' : 'bg-zinc-100 text-zinc-700')}>{initial}</span>
+  );
+  const outcome = (bets, success) => {
+    const rows = [
+      { key: 'p', initial: ex.initial, name: ex.performer, main: true, value: success ? total : 0 },
+      ...bets.map(b => ({ key: b.name, initial: b.name, name: b.name, value: b.yes === success ? b.amount : -b.amount })),
+    ];
+    return (
+      <div className={cx('rounded-xl border p-3', success ? 'border-emerald-200 bg-emerald-50/60' : 'border-rose-200 bg-rose-50/60')}>
+        <p className={cx('mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider', success ? 'text-emerald-700' : 'text-rose-700')}>
+          <span className={cx('grid h-4 w-4 place-items-center rounded-full text-[10px] text-white', success ? 'bg-emerald-600' : 'bg-rose-600')} aria-hidden="true">
+            {success ? '✓' : '✕'}
+          </span>
+          {success ? ex.success : ex.fail}
+        </p>
+        <ul className="space-y-1.5">
+          {rows.map(r => (
+            <li key={r.key} className="flex items-center gap-2.5">
+              <Person initial={r.initial} main={r.main} />
+              <span className="min-w-0 flex-1 truncate text-sm text-zinc-700">{r.name}</span>
+              <span className={cx('font-bold tabular-nums', tone(r.value))}>{money(r.value)}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  };
+  return (
+    <div className="mt-5">
+      <p className="text-sm font-medium text-zinc-700">{ex.caption}</p>
+      <div className="mt-3 space-y-3">
+        {cases.map((bets, i) => (
+          <div key={i} className="rounded-2xl border border-zinc-200 bg-zinc-50/60 p-3 sm:p-4">
+            <div className="mb-3 flex flex-wrap items-center gap-2">
+              <span className="mr-1 text-xs font-semibold uppercase tracking-wider text-zinc-500">{ex.variant} {i + 1}</span>
+              {bets.map(b => (
+                <span key={b.name} className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-white py-0.5 pl-0.5 pr-2.5 text-sm">
+                  <Person initial={b.name} small />
+                  <span className="font-semibold tabular-nums">€{b.amount}</span>
+                  <span className={cx('rounded-md px-1.5 py-0.5 text-xs font-semibold', b.yes ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700')}>
+                    {b.yes ? ex.yes : ex.no}
+                  </span>
+                </span>
+              ))}
+            </div>
+            <div className="grid grid-cols-2 gap-2 sm:gap-3">
+              {outcome(bets, true)}
+              {outcome(bets, false)}
+            </div>
+          </div>
+        ))}
+      </div>
+      {ex.note && <p className="mt-3 text-sm text-zinc-500">{ex.note}</p>}
+    </div>
+  );
+};
 
 // A link to the rules. It opens a new tab, so a game in progress stays put.
 const RulesLink = ({ lang, className }) => (
