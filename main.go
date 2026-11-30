@@ -45,10 +45,9 @@ const (
 )
 
 type Player struct {
-	ID       int    `json:"id"`
-	Name     string `json:"name"`
-	Money    int    `json:"money"`
-	Position int    `json:"position"`
+	ID    int    `json:"id"`
+	Name  string `json:"name"`
+	Money int    `json:"money"`
 }
 
 type Bet struct {
@@ -522,7 +521,7 @@ func handleJoin(w http.ResponseWriter, r *http.Request, id string) {
 		}
 	}
 	idx := len(g.state.Players)
-	g.state.Players = append(g.state.Players, Player{ID: idx, Name: name, Money: startingMoney, Position: 0})
+	g.state.Players = append(g.state.Players, Player{ID: idx, Name: name, Money: startingMoney})
 	token := randomToken(24)
 	g.playerTokens = append(g.playerTokens, token)
 	g.playerLangs = append(g.playerLangs, requestLang(r))
@@ -549,27 +548,10 @@ func handleRoll(w http.ResponseWriter, r *http.Request, id string) {
 		return
 	}
 
+	// The roll is just for show: which kind of challenge comes next is
+	// dealt from the shuffled bag (see drawTaskType).
 	roll := mrand.Intn(6) + 1
-	cp := &g.state.Players[g.state.CurrentPlayerIdx]
-	oldPos := cp.Position
-	newPos := oldPos + roll
-	if newPos/10 > oldPos/10 {
-		cp.Money += 50
-	}
-	cp.Position = newPos
-
 	g.state.Bets = map[int]Bet{}
-
-	if newPos%10 == 0 {
-		// landed on START — bonus already applied, roll again
-		g.state.DiceValue = nil
-		g.state.Phase = "playing"
-		respondState(w, r, g)
-		return
-	}
-
-	// The roll moves the player (and pays out for passing START); which
-	// kind of challenge they get comes from the shuffled bag, not the square.
 	g.state.DiceValue = &roll
 	skip := map[string]bool{"music": !musicAvailable(), "duel": len(g.state.Players) < 2}
 	switch t := g.drawTaskType(skip); t {
