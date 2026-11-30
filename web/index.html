@@ -440,12 +440,15 @@ const RULES = {
       'Испытание начинается, когда поставили все.',
     ] },
     { title: 'Результат и деньги', example: {
-      caption: 'Пример для трёх игроков: у каждого по €100. Главный игрок выполняет задание, А ставит €20, Б ставит €10. Все четыре варианта ставок, и сколько у каждого станет денег:',
+      caption: 'Пример. У всех по €100. Главный игрок выполняет задание, а двое ставят:',
       performer: 'Главный игрок', initial: 'Г',
-      bets: [{ name: 'А', amount: 20 }, { name: 'Б', amount: 10 }],
-      yes: 'Да', no: 'Нет', variant: 'Вариант',
-      success: 'Справился', fail: 'Не справился',
-      note: 'Если справился, главный игрок забирает сумму всех ставок: 20 + 10 = €30.',
+      bets: [{ name: 'А', amount: 20, yes: true }, { name: 'Б', amount: 10, yes: false }],
+      betText: (b) => `${b.name} ставит €${b.amount}, что ${b.yes ? 'справится' : 'не справится'}`,
+      success: 'Если справился', fail: 'Если не справился',
+      takesAll: (bets) => `забирает все ставки: ${bets.map(b => b.amount).join(' + ')}`,
+      nothing: 'ничего не получает и не теряет',
+      guessed: (a) => `угадал: +€${a}`,
+      missed: (a) => `ошибся: −€${a}`,
     }, items: [
       'Результат честно отмечает тот, кто выполнял испытание (кроме мини-игр, там решает телефон).',
       'Угадали исход — получаете сумму своей ставки. Не угадали — теряете её.',
@@ -507,12 +510,15 @@ const RULES = {
       'The challenge starts once everyone has bet.',
     ] },
     { title: 'Results and money', example: {
-      caption: 'Example with three players, each with €100. The performer takes on the task, A bets €20 and B bets €10. All four ways they can bet, and how much money each player ends up with:',
+      caption: 'Example. Everyone has €100. The performer takes on the task, and two players bet:',
       performer: 'Performer', initial: 'P',
-      bets: [{ name: 'A', amount: 20 }, { name: 'B', amount: 10 }],
-      yes: 'Yes', no: 'No', variant: 'Case',
-      success: 'Succeeds', fail: 'Fails',
-      note: 'On success the performer takes the total of all bets: 20 + 10 = €30.',
+      bets: [{ name: 'A', amount: 20, yes: true }, { name: 'B', amount: 10, yes: false }],
+      betText: (b) => `${b.name} bets €${b.amount} that they ${b.yes ? 'will' : "won't"} do it`,
+      success: 'If they succeed', fail: 'If they fail',
+      takesAll: (bets) => `takes all the bets: ${bets.map(b => b.amount).join(' + ')}`,
+      nothing: 'gets nothing, loses nothing',
+      guessed: (a) => `bet right: +€${a}`,
+      missed: (a) => `bet wrong: −€${a}`,
     }, items: [
       'The performer honestly records the result (except in mini-games, where the phone decides).',
       'Bet right and you win the amount you bet. Bet wrong and you lose it.',
@@ -563,47 +569,42 @@ const RulesPage = ({ lang }) => (
   </div>
 );
 
-// A worked example under a rules section: every way the bettors can bet
-// (each "yes" or "no"), and what everyone gets if the performer succeeds
-// or fails. The amounts are worked out here from the bets, so they can't
-// disagree with them.
+// A worked example under a rules section: two bets, one each way, and
+// what everyone ends up with if the performer succeeds or fails, with the
+// reason next to each amount. The amounts are worked out here from the
+// bets, so they can't disagree with them.
 const RulesExample = ({ example: ex }) => {
   const total = ex.bets.reduce((sum, b) => sum + b.amount, 0);
-  const money = (v) => (v > 0 ? `+€${v}` : v < 0 ? `−€${-v}` : '€0');
-  const tone = (v) => (v > 0 ? 'text-emerald-600' : v < 0 ? 'text-rose-600' : 'text-zinc-400');
-  // Every combination of yes/no, starting with everyone on "yes".
-  const cases = [];
-  for (let mask = 0; mask < 1 << ex.bets.length; mask++) {
-    cases.push(ex.bets.map((b, i) => ({ ...b, yes: !(mask & (1 << (ex.bets.length - 1 - i))) })));
-  }
-  const Person = ({ initial, main, small }) => (
-    <span className={cx('grid shrink-0 place-items-center rounded-full font-bold',
-      small ? 'h-6 w-6 text-xs' : 'h-8 w-8 text-sm',
-      main ? 'bg-indigo-600 text-white' : 'bg-zinc-100 text-zinc-700')}>{initial}</span>
+  const Person = ({ initial, main }) => (
+    <span className={cx('grid h-8 w-8 shrink-0 place-items-center rounded-full text-sm font-bold',
+      main ? 'bg-indigo-600 text-white' : 'bg-zinc-200 text-zinc-700')}>{initial}</span>
   );
-  const outcome = (bets, success) => {
+  const outcome = (success) => {
     const rows = [
-      { key: 'p', initial: ex.initial, name: ex.performer, main: true, value: success ? total : 0 },
-      ...bets.map(b => ({ key: b.name, initial: b.name, name: b.name, value: b.yes === success ? b.amount : -b.amount })),
+      { key: 'p', initial: ex.initial, name: ex.performer, main: true,
+        change: success ? total : 0, why: success ? ex.takesAll(ex.bets) : ex.nothing },
+      ...ex.bets.map(b => {
+        const right = b.yes === success;
+        return { key: b.name, initial: b.name, name: b.name,
+          change: right ? b.amount : -b.amount, why: right ? ex.guessed(b.amount) : ex.missed(b.amount) };
+      }),
     ];
     return (
-      <div className={cx('rounded-xl border p-3', success ? 'border-emerald-200 bg-emerald-50/60' : 'border-rose-200 bg-rose-50/60')}>
-        <p className={cx('mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider', success ? 'text-emerald-700' : 'text-rose-700')}>
-          <span className={cx('grid h-4 w-4 place-items-center rounded-full text-[10px] text-white', success ? 'bg-emerald-600' : 'bg-rose-600')} aria-hidden="true">
-            {success ? '✓' : '✕'}
-          </span>
-          {success ? ex.success : ex.fail}
+      <div className={cx('rounded-xl border bg-white p-4', success ? 'border-emerald-300' : 'border-rose-300')}>
+        <p className={cx('mb-3 text-sm font-semibold', success ? 'text-emerald-700' : 'text-rose-700')}>
+          {success ? '✓' : '✕'} {success ? ex.success : ex.fail}
         </p>
-        <ul className="space-y-1.5">
+        <ul className="space-y-3">
           {rows.map(r => (
-            <li key={r.key} className="flex items-center gap-2.5">
+            <li key={r.key} className="flex items-center gap-3">
               <Person initial={r.initial} main={r.main} />
-              <span className="min-w-0 flex-1 truncate text-sm text-zinc-700">{r.name}</span>
-              <span className="text-right leading-tight">
-                <span className={cx('block font-bold tabular-nums', tone(r.value))}>{money(r.value)}</span>
-                <span className="block whitespace-nowrap text-xs tabular-nums text-zinc-500">
-                  €{STARTING_MONEY} → <strong className="font-semibold text-zinc-800">€{STARTING_MONEY + r.value}</strong>
-                </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-semibold text-zinc-900">{r.name}</span>
+                <span className={cx('block text-xs', r.change > 0 ? 'text-emerald-700' : r.change < 0 ? 'text-rose-700' : 'text-zinc-500')}>{r.why}</span>
+              </span>
+              <span className={cx('whitespace-nowrap text-lg font-bold tabular-nums',
+                r.change > 0 ? 'text-emerald-600' : r.change < 0 ? 'text-rose-600' : 'text-zinc-700')}>
+                €{STARTING_MONEY + r.change}
               </span>
             </li>
           ))}
@@ -612,31 +613,20 @@ const RulesExample = ({ example: ex }) => {
     );
   };
   return (
-    <div className="mt-5">
-      <p className="text-sm font-medium text-zinc-700">{ex.caption}</p>
-      <div className="mt-3 space-y-3">
-        {cases.map((bets, i) => (
-          <div key={i} className="rounded-2xl border border-zinc-200 bg-zinc-50/60 p-3 sm:p-4">
-            <div className="mb-3 flex flex-wrap items-center gap-2">
-              <span className="mr-1 text-xs font-semibold uppercase tracking-wider text-zinc-500">{ex.variant} {i + 1}</span>
-              {bets.map(b => (
-                <span key={b.name} className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-white py-0.5 pl-0.5 pr-2.5 text-sm">
-                  <Person initial={b.name} small />
-                  <span className="font-semibold tabular-nums">€{b.amount}</span>
-                  <span className={cx('rounded-md px-1.5 py-0.5 text-xs font-semibold', b.yes ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700')}>
-                    {b.yes ? ex.yes : ex.no}
-                  </span>
-                </span>
-              ))}
-            </div>
-            <div className="grid grid-cols-2 gap-2 sm:gap-3">
-              {outcome(bets, true)}
-              {outcome(bets, false)}
-            </div>
-          </div>
+    <div className="mt-5 rounded-2xl bg-zinc-50 p-4 sm:p-5">
+      <p className="text-sm font-medium text-zinc-800">{ex.caption}</p>
+      <ul className="mt-2 space-y-1">
+        {ex.bets.map(b => (
+          <li key={b.name} className="flex items-center gap-2 text-sm text-zinc-700">
+            <span className={cx('h-2 w-2 rounded-full', b.yes ? 'bg-emerald-500' : 'bg-rose-500')} aria-hidden="true" />
+            {ex.betText(b)}
+          </li>
         ))}
+      </ul>
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        {outcome(true)}
+        {outcome(false)}
       </div>
-      {ex.note && <p className="mt-3 text-sm text-zinc-500">{ex.note}</p>}
     </div>
   );
 };
