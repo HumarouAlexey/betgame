@@ -2,7 +2,6 @@ package main
 
 import (
 	"crypto/rand"
-	"crypto/subtle"
 	"embed"
 	"encoding/base64"
 	"encoding/json"
@@ -13,7 +12,6 @@ import (
 	mrand "math/rand"
 	"net"
 	"net/http"
-	"os"
 	"strings"
 	"sync"
 	"time"
@@ -175,31 +173,6 @@ func (g *Game) drawFromBag() string {
 	g.typeBag = g.typeBag[1:]
 	g.lastType = t
 	return t
-}
-
-// defaultAdminPassword unlocks removing players unless the
-// BETGAME_ADMIN_PASSWORD environment variable sets a different one.
-const defaultAdminPassword = "BgaGoSeeWin"
-
-// adminPassword is the organizer password in effect, set at startup.
-var adminPassword string
-
-func checkAdminPassword(pw string) bool {
-	return adminPassword != "" && subtle.ConstantTimeCompare([]byte(pw), []byte(adminPassword)) == 1
-}
-
-// requireAdmin writes a 403 and returns false unless pw is the organizer's
-// password.
-func requireAdmin(w http.ResponseWriter, r *http.Request, pw string) bool {
-	if adminPassword == "" {
-		writeErrKey(w, r, 403, "adminDisabled")
-		return false
-	}
-	if !checkAdminPassword(pw) {
-		writeErrKey(w, r, 403, "wrongPassword")
-		return false
-	}
-	return true
 }
 
 var (
@@ -382,8 +355,6 @@ var errMessages = map[string]errMsg{
 	"gameAlreadyOver":    {"this game is already over", "эта игра уже закончилась"},
 	"noPlayers":          {"someone has to join before the game can start", "чтобы начать игру, кто-то должен присоединиться"},
 	"mustJoinFirst":      {"you must join the game as a player first", "сначала нужно присоединиться к игре"},
-	"adminDisabled":      {"removing players is turned off on this server", "удаление игроков отключено на этом сервере"},
-	"wrongPassword":      {"wrong password", "неверный пароль"},
 	"playerChanged":      {"the player list has changed, try again", "список игроков изменился, попробуйте ещё раз"},
 	"musicUnavailable":   {"song challenges need the server to reach Deezer", "для заданий с песнями серверу нужен доступ к Deezer"},
 	"noSong":             {"there is no song in play", "сейчас песня не играет"},
@@ -1125,45 +1096,32 @@ func (g *Game) removePlayer(k int) {
 	}
 }
 
-type adminReq struct {
-	Password string `json:"password"`
+type kickReq struct {
 	// PlayerID and Name pick the player to remove. The name guards against
-	// the list having shifted since the organizer looked at it.
+	// the list having shifted since the remover looked at it.
 	PlayerID int    `json:"playerId"`
 	Name     string `json:"name"`
 }
 
-// handleAdminCheck lets the client verify the organizer's password before
-// showing the remove buttons.
-func handleAdminCheck(w http.ResponseWriter, r *http.Request, id string) {
-	if _, ok := getGame(id); !ok {
-		writeErrKey(w, r, 404, "gameNotFound")
-		return
-	}
-	var req adminReq
-	json.NewDecoder(r.Body).Decode(&req)
-	if !requireAdmin(w, r, req.Password) {
-		return
-	}
-	writeJSON(w, map[string]bool{"ok": true})
-}
-
+// handleKick removes a player. Any player in the game may do it (the
+// page asks them to confirm first); onlookers who haven't joined can't.
 func handleKick(w http.ResponseWriter, r *http.Request, id string) {
 	g, ok := getGame(id)
 	if !ok {
 		writeErrKey(w, r, 404, "gameNotFound")
 		return
 	}
-	var req adminReq
+	var req kickReq
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeErrKey(w, r, 400, "badRequest")
 		return
 	}
-	if !requireAdmin(w, r, req.Password) {
-		return
-	}
 	g.mu.Lock()
 	defer g.mu.Unlock()
+	if viewerFromRequest(g, r) == nil {
+		writeErrKey(w, r, 403, "mustJoinFirst")
+		return
+	}
 	if req.PlayerID < 0 || req.PlayerID >= len(g.state.Players) || g.state.Players[req.PlayerID].Name != req.Name {
 		writeErrKey(w, r, 409, "playerChanged")
 		return
@@ -1240,8 +1198,6 @@ func apiHandler(w http.ResponseWriter, r *http.Request) {
 		handleNextTurn(w, r, id)
 	case action == "end" && r.Method == http.MethodPost:
 		handleEnd(w, r, id)
-	case action == "adminCheck" && r.Method == http.MethodPost:
-		handleAdminCheck(w, r, id)
 	case action == "kick" && r.Method == http.MethodPost:
 		handleKick(w, r, id)
 	case action == "songPreview" && r.Method == http.MethodGet:
@@ -1273,10 +1229,6 @@ func localIPs() []string {
 
 func main() {
 	port := "8080"
-	adminPassword = os.Getenv("BETGAME_ADMIN_PASSWORD")
-	if adminPassword == "" {
-		adminPassword = defaultAdminPassword
-	}
 	staticFS, err := fs.Sub(webFS, "web")
 	if err != nil {
 		log.Fatal("не найдены встроенные файлы web/: ", err)
@@ -1301,11 +1253,6 @@ func main() {
 	log.Printf("На этом устройстве:  http://localhost:%s", port)
 	for _, ip := range localIPs() {
 		log.Printf("В сети Wi-Fi:        http://%s:%s", ip, port)
-	}
-	if os.Getenv("BETGAME_ADMIN_PASSWORD") == "" {
-		log.Printf("Удаление игроков: пароль по умолчанию из main.go")
-	} else {
-		log.Printf("Удаление игроков: пароль из BETGAME_ADMIN_PASSWORD")
 	}
 	log.Fatal(http.ListenAndServe(addr, mux))
 }

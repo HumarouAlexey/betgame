@@ -11,6 +11,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script src="https://cdn.tailwindcss.com"></script>
 <script>
   tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] } } } };
@@ -55,6 +56,9 @@ const STRINGS = {
     retry: 'Retry',
     loadingGame: 'Loading game…',
     howToPlayTitle: 'How to Play',
+    rulesTitle: 'Rules',
+    rulesLink: 'Full rules →',
+    rulesHome: '← Home',
     howToPlay1: 'Roll dice and move around the board',
     howToPlay2: 'Complete challenges, guess songs and win duels',
     howToPlay3: 'Bet on whether others will succeed',
@@ -74,15 +78,16 @@ const STRINGS = {
     inviteTitle: 'Invite players',
     inviteHint: 'Scan the code or send the link.',
     standingsTitle: 'Standings',
+    myQrBtn: 'My code to get back into the game',
+    myQrTitle: 'Get back into the game',
+    myQrBody: "If this page gets closed, scan this code or open the link (on this phone or another) to return as yourself, with your money and seat.",
+    myQrWarning: "Don't show it to others: whoever opens it plays as you.",
+    closeBtn: 'Close',
     resultsBtn: 'Results',
     showStandings: 'Show standings',
     backToGame: 'Back to game',
     managePlayers: 'Manage players',
     doneManaging: 'Done',
-    adminPasswordTitle: 'Organizer password',
-    adminPasswordBody: 'Enter the password to remove players from the game.',
-    passwordLabel: 'Password',
-    unlockBtn: 'Unlock',
     removeBtn: 'Remove',
     removeConfirmTitle: (name) => `Remove player ${name}?`,
     removeConfirmBody: "Their money and seat will be gone. They can rejoin with the link as a new player.",
@@ -227,6 +232,9 @@ const STRINGS = {
     retry: 'Повторить',
     loadingGame: 'Загрузка игры…',
     howToPlayTitle: 'Как играть',
+    rulesTitle: 'Правила игры',
+    rulesLink: 'Все правила →',
+    rulesHome: '← На главную',
     howToPlay1: 'Бросай кубик и двигайся по полю',
     howToPlay2: 'Выполняй задания, угадывай песни и побеждай в дуэлях',
     howToPlay3: 'Делай ставки на успех других игроков',
@@ -246,15 +254,16 @@ const STRINGS = {
     inviteTitle: 'Пригласите игроков',
     inviteHint: 'Отсканируйте код или отправьте ссылку.',
     standingsTitle: 'Таблица',
+    myQrBtn: 'Мой код для возвращения в игру',
+    myQrTitle: 'Вернуться в игру',
+    myQrBody: 'Если страница закроется, отсканируйте этот код или откройте ссылку (на этом или другом телефоне), чтобы вернуться под своим именем, с деньгами и местом в очереди.',
+    myQrWarning: 'Не показывайте его другим: кто откроет ссылку, будет играть за вас.',
+    closeBtn: 'Закрыть',
     resultsBtn: 'Результаты',
     showStandings: 'Показать таблицу',
     backToGame: 'Вернуться к игре',
     managePlayers: 'Управление игроками',
     doneManaging: 'Готово',
-    adminPasswordTitle: 'Пароль организатора',
-    adminPasswordBody: 'Введите пароль, чтобы удалять игроков из игры.',
-    passwordLabel: 'Пароль',
-    unlockBtn: 'Открыть',
     removeBtn: 'Удалить',
     removeConfirmTitle: (name) => `Удалить игрока ${name}?`,
     removeConfirmBody: 'Деньги и место игрока пропадут. По ссылке можно будет войти заново как новый игрок.',
@@ -391,6 +400,161 @@ const t = (lang, key, ...args) => {
 
 const cx = (...classes) => classes.filter(Boolean).join(' ');
 
+// ---- Rules ----
+// The full rules, shown on their own page (?rules). Each section is a
+// heading and a list of points; a point may be a [label, text] pair.
+const RULES = {
+  ru: [
+    { title: 'Коротко', items: [
+      'Нужно от 2 игроков, у каждого свой телефон.',
+      'Ходите по очереди: бросаете кубик и получаете испытание. Остальные делают ставки, справитесь вы или нет.',
+      'Угадал — заработал, не угадал — потерял. Побеждает тот, у кого в конце больше всех денег.',
+      'Деньги в игре ненастоящие.',
+    ] },
+    { title: 'Подготовка', items: [
+      'На главной странице нажмите «Создать игру».',
+      'Покажите остальным QR-код или отправьте ссылку. Каждый открывает её на своём телефоне и вводит имя.',
+      'Начать игру может любой, кто уже присоединился.',
+      'Опоздавшие могут войти в любой момент: они встают в конец очереди и получают те же стартовые €100.',
+      'Если есть телевизор или ноутбук, откройте на нём ссылку и нажмите «ТВ»: на большом экране будет видно, что происходит, там же играют песни.',
+    ] },
+    { title: 'Ход игрока', items: [
+      'У каждого на старте €100.',
+      'В свой ход бросьте кубик. Каждые 10 клеток — это круг: за проход через СТАРТ банк платит €50. Если встали ровно на СТАРТ, бросаете ещё раз. Поле на экране не показывается, клетки считает игра.',
+      'После броска выпадает испытание одного из пяти видов. Виды идут вперемешку, но поровну: из каждых десяти испытаний по два каждого вида, и один вид не выпадает больше двух раз подряд.',
+      'Порядок ходов — «змейкой»: в первом круге 1-2-3, во втором 3-2-1, в третьем снова 1-2-3. Так никто не ходит всегда первым или последним. Игрок на краю ходит два раза подряд.',
+    ] },
+    { title: 'Виды испытаний', items: [
+      ['Ловкость', 'задание для рук и тела: сложить, подбросить, поймать, удержать. Задание видят все сразу.'],
+      ['Смекалка', 'загадки и счёт на время. Тот, кто выполняет, увидит задание только после всех ставок, чтобы не начал решать заранее.'],
+      ['Угадай песню', 'звучит 30-секундный отрывок, нужно назвать исполнителя или группу до конца отрывка (название песни не нужно). Остальные видят ответ сразу, а отвечающий — после кнопки «Я ответил» или когда отрывок закончится.'],
+      ['Дуэль', 'игрок видит задание и выбирает соперника. Остальные ставят, кто победит. Соперник не ставит. Ничья — переиграйте.'],
+      ['Слепая ставка', 'игрок выбирает вид испытания (ловкость, смекалка или песня), а остальные ставят, ещё не зная задания. Потом задание раскрывается.'],
+      'Некоторые испытания — мини-игры на телефоне (например, остановить скрытый секундомер на 10 секундах). Результат тогда засчитывает сам телефон.',
+    ] },
+    { title: 'Ставки', items: [
+      'Ставят все, кроме того, кто выполняет испытание, и его соперника в дуэли.',
+      'Ставка — «Да» (справится) или «Нет» (не справится). В дуэли — на имя победителя.',
+      'Минимум €5, максимум — половина ваших денег. Если у вас меньше €10, в этот раз поставить не получится.',
+      'Ставки тайные: никто не видит, кто сколько и на что поставил, пока не объявлен результат.',
+      'Испытание начинается, когда поставили все.',
+    ] },
+    { title: 'Результат и деньги', items: [
+      'Результат честно отмечает тот, кто выполнял испытание (кроме мини-игр, там решает телефон).',
+      'Угадали исход — получаете сумму своей ставки. Не угадали — теряете её.',
+      'Если игрок справился, он забирает себе сумму всех ставок. Если не справился — не получает ничего и ничего не теряет.',
+      'В дуэли сумму всех ставок забирает победитель дуэли, кто бы им ни оказался.',
+      'Пример: Б поставил €20 на «Да», В — €10 на «Нет», и А справился. Б получает +€20, В теряет €10, А получает €30.',
+      'Если после испытания у кого-то осталось €10 или меньше, банк добавляет ему €100, чтобы он мог продолжать.',
+    ] },
+    { title: 'Замена вопроса', items: [
+      'Испытание на ловкость или смекалку можно заменить на другое того же вида, пока оно не началось. Песни и дуэли заменить нельзя.',
+      'Тот, кто выполняет, нажимает значок «обновить» на карточке задания. Остальным приходит вопрос, согласны ли они.',
+      'Решает первый ответ: «Да» — задание меняется, «Нет» — остаётся прежним.',
+      'Ставки на старое задание отменяются, их нужно сделать заново. Слепые ставки сохраняются: старое задание тогда никто не видел.',
+    ] },
+    { title: 'Конец игры', items: [
+      'Игра идёт, сколько захотите. Завершить её может игрок, чей сейчас ход, кнопкой «Завершить игру».',
+      'Побеждает тот, у кого больше всех денег.',
+    ] },
+    { title: 'Полезное', items: [
+      ['Результаты', 'кнопка в левом верхнем углу открывает таблицу с деньгами всех игроков.'],
+      ['Вернуться в игру', 'если страница закрылась, откройте снова свою ссылку. Её QR-код — значок рядом с вашим именем в таблице результатов. Не показывайте его другим: по нему можно играть за вас.'],
+      ['Управление игроками', 'в таблице результатов любой игрок может удалить того, кто ушёл. Удалённый может вернуться по общей ссылке, но как новый игрок.'],
+      ['Язык', 'переключатель EN / RU в правом верхнем углу. Если больше половины игроков играют на русском, половина песен будет русской.'],
+    ] },
+  ],
+  en: [
+    { title: 'In short', items: [
+      'You need at least 2 players, each with their own phone.',
+      "Take turns rolling the dice and taking on a challenge. Everyone else bets on whether you'll pull it off.",
+      'Bet right and you win money, bet wrong and you lose it. Whoever has the most money at the end wins.',
+      'The money is pretend.',
+    ] },
+    { title: 'Getting started', items: [
+      'On the home page, tap "Create a game".',
+      'Show everyone the QR code or send the link. Each player opens it on their own phone and enters a name.',
+      'Anyone who has joined can start the game.',
+      'Latecomers can join at any time: they take the last place in the turn order and get the same €100 to start.',
+      'If you have a TV or laptop, open the link there and tap "TV": the big screen shows what is going on and plays the songs.',
+    ] },
+    { title: 'Your turn', items: [
+      'Everyone starts with €100.',
+      "On your turn, roll the dice. Every 10 squares is a lap: passing START pays €50. Land exactly on START and you roll again. The board isn't drawn on screen; the game counts the squares.",
+      'After the roll you get one of five kinds of challenge. They come mixed but evenly: two of each kind in every ten, and never the same kind more than twice in a row.',
+      'Turns snake back and forth: 1-2-3 in the first round, 3-2-1 in the second, 1-2-3 again in the third. Nobody always goes first or last. The player at each end goes twice in a row.',
+    ] },
+    { title: 'Kinds of challenge', items: [
+      ['Skill', 'a task for your hands and body: fold, flip, catch, balance. Everyone sees it right away.'],
+      ['Mental', "riddles and quick sums against the clock. The performer sees the task only once everyone has bet, so they can't start early."],
+      ['Guess the song', 'a 30-second clip plays; name the artist or band before it ends (no need for the title). Everyone else sees the answer at once; the performer sees it after tapping "I\'ve answered" or when the clip ends.'],
+      ['Duel', 'the player sees the task and picks an opponent. Everyone else bets on who wins. The opponent doesn\'t bet. A tie? Play it again.'],
+      ['Blind bet', 'the player picks a kind of challenge (skill, mental or song) and everyone bets before seeing the task. Then it is revealed.'],
+      'Some challenges are mini-games on the phone (like stopping a hidden stopwatch at 10 seconds). The phone then records the result itself.',
+    ] },
+    { title: 'Betting', items: [
+      "Everyone bets except the performer and, in a duel, their opponent.",
+      'A bet is "Yes" (they\'ll do it) or "No" (they won\'t). In a duel, you bet on the winner\'s name.',
+      "At least €5, at most half your money. With less than €10 you can't bet this time.",
+      'Bets are secret: nobody sees who bet what until the result is in.',
+      'The challenge starts once everyone has bet.',
+    ] },
+    { title: 'Results and money', items: [
+      'The performer honestly records the result (except in mini-games, where the phone decides).',
+      'Bet right and you win the amount you bet. Bet wrong and you lose it.',
+      "If the performer succeeds, they take the total of all bets. If they fail, they get nothing and lose nothing.",
+      'In a duel, the winner of the duel takes the total of all bets, whoever they are.',
+      'Example: B bets €20 on "Yes", C bets €10 on "No", and A succeeds. B gets +€20, C loses €10, A gets €30.',
+      'Anyone left with €10 or less after a challenge gets €100 from the bank, so they can keep playing.',
+    ] },
+    { title: 'Replacing the question', items: [
+      "A skill or mental challenge can be swapped for another of the same kind before it starts. Songs and duels can't.",
+      'The performer taps the "refresh" icon on the task card. The others are asked whether they agree.',
+      'The first answer decides: "Yes" swaps the task, "No" keeps it.',
+      'Bets on the old task are cancelled and placed again. Blind bets stay: nobody had seen the old task.',
+    ] },
+    { title: 'End of the game', items: [
+      'Play as long as you like. The player whose turn it is can end the game with "End game".',
+      'Whoever has the most money wins.',
+    ] },
+    { title: 'Good to know', items: [
+      ['Results', 'the button in the top-left corner opens the standings with everyone\'s money.'],
+      ['Getting back in', 'if your page gets closed, open your own link again. Its QR code is the icon next to your name in the standings. Don\'t show it to others: whoever opens it plays as you.'],
+      ['Managing players', 'in the standings, any player can remove someone who has left. A removed player can come back with the shared link, but as a new player.'],
+      ['Language', 'the EN / RU switch in the top-right corner. If more than half the players use Russian, half the songs are Russian.'],
+    ] },
+  ],
+};
+
+const RulesPage = ({ lang }) => (
+  <div className="mx-auto w-full max-w-3xl space-y-4 py-4 sm:space-y-6 sm:py-8">
+    <div className="px-1">
+      <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{t(lang, 'rulesTitle')}</h1>
+      <a href={window.location.pathname} className="mt-2 inline-block text-sm font-medium text-indigo-600 hover:text-indigo-700">{t(lang, 'rulesHome')}</a>
+    </div>
+    {RULES[lang].map(section => (
+      <Card key={section.title} className="p-5 sm:p-6">
+        <h2 className="text-lg font-semibold">{section.title}</h2>
+        <ul className="mt-3 space-y-2.5 text-zinc-700">
+          {section.items.map((item, i) => (
+            <li key={i} className="flex gap-3">
+              <span className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-indigo-400" aria-hidden="true" />
+              <span>{Array.isArray(item) ? <><strong className="font-semibold text-zinc-900">{item[0]}</strong> — {item[1]}</> : item}</span>
+            </li>
+          ))}
+        </ul>
+      </Card>
+    ))}
+  </div>
+);
+
+// A link to the rules. It opens a new tab, so a game in progress stays put.
+const RulesLink = ({ lang, className }) => (
+  <a href="?rules" target="_blank" rel="noopener" className={cx('text-sm font-medium text-indigo-600 hover:text-indigo-700', className)}>
+    {t(lang, 'rulesLink')}
+  </a>
+);
+
 const byMoneyThenName = (a, b) => b.money - a.money || a.name.localeCompare(b.name);
 
 // ---- UI primitives ----
@@ -489,61 +653,6 @@ const ConfirmDialog = ({ title, body, confirmLabel, cancelLabel, onConfirm, onCa
           <Button variant={tone} onClick={onConfirm}>{confirmLabel}</Button>
         </div>
       </div>
-    </div>,
-    document.body
-  );
-};
-
-// Asks for the organizer's password. onSubmit resolves to an error message,
-// or to nothing when the password was accepted.
-const PasswordDialog = ({ lang, onSubmit, onCancel }) => {
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState(null);
-  const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    const onKey = (e) => { if (e.key === 'Escape') onCancel(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onCancel]);
-  const submit = async (e) => {
-    e.preventDefault();
-    if (!password || busy) return;
-    setBusy(true);
-    const err = await onSubmit(password);
-    setBusy(false);
-    if (err) setError(err);
-  };
-  return ReactDOM.createPortal(
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-zinc-900/40 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:items-center"
-      onClick={onCancel}
-    >
-      <form
-        role="dialog"
-        aria-modal="true"
-        onSubmit={submit}
-        className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <h2 className="text-lg font-semibold tracking-tight">{t(lang, 'adminPasswordTitle')}</h2>
-        <p className="mt-2 text-sm text-zinc-600">{t(lang, 'adminPasswordBody')}</p>
-        <label className="mt-4 block">
-          <span className="mb-1.5 block text-sm font-medium text-zinc-700">{t(lang, 'passwordLabel')}</span>
-          <input
-            type="password"
-            autoFocus
-            autoComplete="current-password"
-            value={password}
-            onChange={(e) => { setPassword(e.target.value); setError(null); }}
-            className={cx(inputClass, 'h-12')}
-          />
-        </label>
-        {error && <p className="mt-2 text-sm text-rose-600">{error}</p>}
-        <div className="mt-6 grid grid-cols-2 gap-2">
-          <Button variant="secondary" onClick={onCancel}>{t(lang, 'cancel')}</Button>
-          <Button type="submit" disabled={!password || busy}>{t(lang, 'unlockBtn')}</Button>
-        </div>
-      </form>
     </div>,
     document.body
   );
@@ -787,8 +896,76 @@ const TwoColumn = ({ main, side }) => (
   </div>
 );
 
-// With onRemove, each row gets a remove button (organizer mode).
-const Standings = ({ players, currentId, myId, lang, onRemove }) => (
+// With onRemove, each row gets a remove button (managing players).
+// A QR code drawn in the page, so the link it holds (which may carry a
+// player's secret token) never leaves the device.
+const LocalQr = ({ text, size = 200 }) => {
+  const qr = React.useMemo(() => {
+    const q = qrcode(0, 'M');
+    q.addData(text);
+    q.make();
+    return q;
+  }, [text]);
+  const n = qr.getModuleCount();
+  let d = '';
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n; c++) {
+      if (qr.isDark(r, c)) d += `M${c + 2} ${r + 2}h1v1h-1z`;
+    }
+  }
+  return (
+    <svg viewBox={`0 0 ${n + 4} ${n + 4}`} width={size} height={size} shapeRendering="crispEdges" className="block" role="img">
+      <rect width={n + 4} height={n + 4} fill="#fff" />
+      <path d={d} fill="#000" />
+    </svg>
+  );
+};
+
+const QrIcon = () => (
+  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <rect x="3" y="3" width="7" height="7" rx="1" />
+    <rect x="14" y="3" width="7" height="7" rx="1" />
+    <rect x="3" y="14" width="7" height="7" rx="1" />
+    <path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3" />
+  </svg>
+);
+
+// The viewer's own way back into the game: their personal link (with
+// their secret token) as a QR code and as text to copy.
+const MyLinkDialog = ({ url, lang, onClose }) => {
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(url); setCopied(true); } catch (e) {}
+  };
+  return ReactDOM.createPortal(
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-zinc-900/40 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:items-center"
+      onClick={onClose}
+    >
+      <div role="dialog" aria-modal="true" className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
+        <h2 className="text-lg font-semibold tracking-tight">{t(lang, 'myQrTitle')}</h2>
+        <p className="mt-2 text-sm text-zinc-600">{t(lang, 'myQrBody')}</p>
+        <div className="mx-auto mt-4 w-fit rounded-xl border border-zinc-200 bg-white p-3">
+          <LocalQr text={url} size={220} />
+        </div>
+        <Notice tone="warning" className="mt-4">{t(lang, 'myQrWarning')}</Notice>
+        <div className="mt-6 grid grid-cols-2 gap-2">
+          <Button variant="secondary" onClick={copy}>{copied ? t(lang, 'copied') : t(lang, 'copyLink')}</Button>
+          <Button onClick={onClose}>{t(lang, 'closeBtn')}</Button>
+        </div>
+      </div>
+    </div>,
+    document.body
+  );
+};
+
+// onShowMyLink, if given, puts a QR button on the viewer's own row.
+const Standings = ({ players, currentId, myId, lang, onRemove, onShowMyLink }) => (
   <Card>
     <div className="flex items-center justify-between border-b border-zinc-100 px-4 py-3">
       <h2 className="text-sm font-semibold">{t(lang, 'standingsTitle')}</h2>
@@ -800,6 +977,17 @@ const Standings = ({ players, currentId, myId, lang, onRemove }) => (
           <span className="w-5 text-sm tabular-nums text-zinc-400">{i + 1}</span>
           <span className="min-w-0 flex-1 truncate text-sm font-medium">{p.name}</span>
           {p.id === myId && <Badge>{t(lang, 'youBadge')}</Badge>}
+          {p.id === myId && onShowMyLink && (
+            <button
+              type="button"
+              onClick={onShowMyLink}
+              title={t(lang, 'myQrBtn')}
+              aria-label={t(lang, 'myQrBtn')}
+              className="-my-1 grid h-8 w-8 shrink-0 place-items-center rounded-lg text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+            >
+              <QrIcon />
+            </button>
+          )}
           {p.id === currentId && <Badge tone="accent">{t(lang, 'turnBadge')}</Badge>}
           <span className="text-sm font-semibold tabular-nums">€{p.money}</span>
           {onRemove && (
@@ -1136,11 +1324,11 @@ const BetYouCantGame = () => {
   // underneath (just hidden), so a half-typed bet survives the round trip,
   // and the scroll position is put back on the way out.
   const [showingStandings, setShowingStandings] = useState(false);
-  // Organizer mode: the verified password (kept in memory only, so a reload
-  // asks again), whether its dialog is open, and the player awaiting removal.
-  const [adminPassword, setAdminPassword] = useState(null);
-  const [askingPassword, setAskingPassword] = useState(false);
+  // Managing players: whether the remove buttons are showing, and the
+  // player awaiting removal.
+  const [managing, setManaging] = useState(false);
   const [pendingRemoval, setPendingRemoval] = useState(null);
+  const [showingMyLink, setShowingMyLink] = useState(false);
   const savedScrollRef = React.useRef(0);
   const toggleStandings = () => {
     if (!showingStandings) savedScrollRef.current = window.scrollY;
@@ -1212,6 +1400,14 @@ const BetYouCantGame = () => {
   const getShareUrl = () => {
     const url = new URL(window.location.origin + window.location.pathname);
     url.searchParams.set('g', gameId);
+    return url.toString();
+  };
+
+  // This phone's own link back into the game, as itself. Secret: it
+  // carries our player token.
+  const getMyUrl = () => {
+    const url = new URL(getShareUrl());
+    url.searchParams.set('p', myToken);
     return url.toString();
   };
 
@@ -1523,38 +1719,10 @@ const BetYouCantGame = () => {
     );
   };
 
-  const adminPost = async (path, body) => {
-    try {
-      const res = await fetch(`${apiBase()}/${gameId}${path}${viewerQuery()}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body)
-      });
-      const data = await res.json();
-      return res.ok ? { data } : { error: data.error || t(lang, 'somethingWrong'), status: res.status };
-    } catch (e) {
-      return { error: t(lang, 'connectionError') };
-    }
-  };
-
-  // Resolves to an error message for the dialog, or nothing on success.
-  const unlockAdmin = async (password) => {
-    const result = await adminPost('/adminCheck', { password });
-    if (result.error) return result.error;
-    setAdminPassword(password);
-    setAskingPassword(false);
-  };
-
   const removePlayer = async (player) => {
     setPendingRemoval(null);
-    const result = await adminPost('/kick', { password: adminPassword, playerId: player.id, name: player.name });
-    if (result.error) {
-      if (result.status === 403) setAdminPassword(null);
-      setApiError(result.error);
-      return;
-    }
-    applyState(result.data);
-    setApiError(null);
+    const result = await post('/kick', { playerId: player.id, name: player.name });
+    if (result.error) setApiError(result.error);
   };
 
   // We joined once (we hold a token) but the server no longer knows us.
@@ -1585,6 +1753,10 @@ const BetYouCantGame = () => {
   const shell = (children, actions, logoProps) => (
     <AppShell lang={lang} setLang={setLang} actions={<>{actions}{tvToggle}</>} {...logoProps}>{children}</AppShell>
   );
+
+  if (new URLSearchParams(window.location.search).has('rules')) {
+    return shell(<RulesPage lang={lang} />);
+  }
 
   if (!gameId) {
     const kinds = [
@@ -1622,6 +1794,7 @@ const BetYouCantGame = () => {
               </li>
             ))}
           </ol>
+          <RulesLink lang={lang} className="mt-4 inline-block" />
         </Card>
       </div>
     );
@@ -1721,6 +1894,7 @@ const BetYouCantGame = () => {
                 </li>
               ))}
             </ol>
+            <RulesLink lang={lang} className="mt-4 inline-block" />
           </Card>
           <p className="px-1 text-xs text-zinc-400">{t(lang, 'sameNetworkNote')}</p>
         </>}
@@ -2146,16 +2320,20 @@ const BetYouCantGame = () => {
                 currentId={gs.currentPlayerIndex}
                 myId={myPlayerId}
                 lang={lang}
-                onRemove={adminPassword ? setPendingRemoval : undefined}
+                onRemove={managing ? setPendingRemoval : undefined}
+                onShowMyLink={myPlayerId !== null && myToken && !tvMode ? () => setShowingMyLink(true) : undefined}
               />
               <Button variant="secondary" block onClick={toggleStandings}>{t(lang, 'backToGame')}</Button>
-              <div className="text-center">
-                {adminPassword
-                  ? <Button variant="ghost" size="sm" onClick={() => setAdminPassword(null)}>{t(lang, 'doneManaging')}</Button>
-                  : <Button variant="ghost" size="sm" onClick={() => setAskingPassword(true)}>{t(lang, 'managePlayers')}</Button>}
-              </div>
-              {askingPassword && (
-                <PasswordDialog lang={lang} onSubmit={unlockAdmin} onCancel={() => setAskingPassword(false)} />
+              <div className="text-center"><RulesLink lang={lang} /></div>
+              {myPlayerId !== null && !tvMode && (
+                <div className="text-center">
+                  <Button variant="ghost" size="sm" onClick={() => setManaging(m => !m)}>
+                    {t(lang, managing ? 'doneManaging' : 'managePlayers')}
+                  </Button>
+                </div>
+              )}
+              {showingMyLink && myToken && (
+                <MyLinkDialog url={getMyUrl()} lang={lang} onClose={() => setShowingMyLink(false)} />
               )}
               {pendingRemoval && (
                 <ConfirmDialog
