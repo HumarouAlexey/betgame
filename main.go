@@ -110,8 +110,13 @@ type GameState struct {
 	// TVConnected says a big screen is showing the game (see handleGetGame);
 	// song clips then play there instead of on the performer's phone.
 	TVConnected bool `json:"tvConnected"`
-	// tvSeenAt is when a TV last asked for the game.
+	// TVPlaysMusic says a connected TV plays the song clips; otherwise they
+	// play on the performer's phone. Whoever set up the TV chose.
+	TVPlaysMusic bool `json:"tvPlaysMusic"`
+	// tvSeenAt is when a TV last asked for the game, and tvMusic whether
+	// it asked to play the songs (?music=1).
 	tvSeenAt int64
+	tvMusic  bool
 }
 
 type Game struct {
@@ -234,6 +239,7 @@ func sanitizeState(state GameState, viewerID *int) GameState {
 	out.ServerNow = nowMs()
 	out.MusicAvailable = musicAvailable()
 	out.TVConnected = state.tvSeenAt > 0 && out.ServerNow-state.tvSeenAt < tvTimeoutMs
+	out.TVPlaysMusic = out.TVConnected && state.tvMusic
 
 	// The performer can't see which song it is until they've answered:
 	// they ask to see it, the clip runs out, or the results are in.
@@ -436,7 +442,7 @@ func handleGetGame(w http.ResponseWriter, r *http.Request, id string) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	if r.URL.Query().Get("tv") == "1" {
-		respondTV(w, g)
+		respondTV(w, r, g)
 		return
 	}
 	respondState(w, r, g)
@@ -445,8 +451,9 @@ func handleGetGame(w http.ResponseWriter, r *http.Request, id string) {
 // respondTV answers a big screen showing the game. It sees what the current
 // player sees, hidden song and all, since that player is looking at it too,
 // but it isn't anyone, so it can't act as them.
-func respondTV(w http.ResponseWriter, g *Game) {
+func respondTV(w http.ResponseWriter, r *http.Request, g *Game) {
 	g.state.tvSeenAt = nowMs()
+	g.state.tvMusic = r.URL.Query().Get("music") == "1"
 	var viewer *int
 	if len(g.state.Players) > 0 && g.state.Phase != "lobby" && g.state.Phase != "gameOver" {
 		cur := g.state.CurrentPlayerIdx

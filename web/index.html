@@ -173,6 +173,13 @@ const STRINGS = {
     taskHiddenTV: 'The task appears once everyone has bet.',
     tvToggleLabel: 'Show the game on a big screen',
     songPlaysOnTV: 'The clip plays on the TV.',
+    tvMusicTitle: 'Where should the songs play?',
+    tvMusicBody: 'In "Guess the song", the 30-second clip can play on this screen or on the phone of the player who is guessing.',
+    tvMusicTV: 'On the TV',
+    tvMusicPhone: "On the player's phone",
+    tvMusicNowTV: 'Songs play on the TV.',
+    tvMusicNowPhone: "Songs play on the player's phone.",
+    tvMusicChange: 'Change',
     tvEnableSound: 'Turn on the sound',
     playOnPhone: 'The phone keeps score: no need to record the result.',
     tenStart: 'Start',
@@ -349,6 +356,13 @@ const STRINGS = {
     taskHiddenTV: 'Задание откроется, когда все сделают ставки.',
     tvToggleLabel: 'Показывать игру на большом экране',
     songPlaysOnTV: 'Отрывок играет на ТВ.',
+    tvMusicTitle: 'Где играть песни?',
+    tvMusicBody: 'В «Угадай песню» 30-секундный отрывок может играть на этом экране или на телефоне игрока, который угадывает.',
+    tvMusicTV: 'На ТВ',
+    tvMusicPhone: 'На телефоне игрока',
+    tvMusicNowTV: 'Песни играют на ТВ.',
+    tvMusicNowPhone: 'Песни играют на телефоне игрока.',
+    tvMusicChange: 'Изменить',
     tvEnableSound: 'Включить звук',
     playOnPhone: 'Результат засчитает телефон, отмечать его не нужно.',
     tenStart: 'Старт',
@@ -416,7 +430,7 @@ const RULES = {
       'Покажите остальным QR-код или отправьте ссылку. Каждый открывает её на своём телефоне и вводит имя.',
       'Начать игру может любой, кто уже присоединился.',
       'Опоздавшие могут войти в любой момент: они встают в конец очереди и получают те же стартовые €100.',
-      'Если есть телевизор или ноутбук, откройте на нём ссылку и нажмите «ТВ»: на большом экране будет видно, что происходит, там же играют песни.',
+      'Если есть телевизор или ноутбук, откройте на нём ссылку (не вводя имя) и нажмите «ТВ». Это можно сделать в любой момент, даже посреди игры. На большом экране будет видно, что происходит, а песни будут играть там или на телефоне игрока — на выбор.',
     ] },
     { title: 'Ход игрока', items: [
       'У каждого на старте €100.',
@@ -486,7 +500,7 @@ const RULES = {
       'Show everyone the QR code or send the link. Each player opens it on their own phone and enters a name.',
       'Anyone who has joined can start the game.',
       'Latecomers can join at any time: they take the last place in the turn order and get the same €100 to start.',
-      'If you have a TV or laptop, open the link there and tap "TV": the big screen shows what is going on and plays the songs.',
+      'If you have a TV or laptop, open the link there (without entering a name) and tap "TV". You can do it at any point, even mid-game. The big screen shows what is going on, and the songs play either there or on the player\'s phone, your choice.',
     ] },
     { title: 'Your turn', items: [
       'Everyone starts with €100.',
@@ -734,6 +748,33 @@ const ConfirmDialog = ({ title, body, confirmLabel, cancelLabel, onConfirm, onCa
         <div className="mt-6 grid grid-cols-2 gap-2">
           <Button variant="secondary" autoFocus onClick={onCancel}>{cancelLabel}</Button>
           <Button variant={tone} onClick={onConfirm}>{confirmLabel}</Button>
+        </div>
+      </div>
+    </div>,
+    document.body
+  );
+};
+
+// Asked when a screen turns into the TV: should the song clips play here
+// or on the guessing player's phone? Backdrop or Escape cancels.
+const TvMusicDialog = ({ lang, onChoose, onCancel }) => {
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape') onCancel(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onCancel]);
+  return ReactDOM.createPortal(
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-zinc-900/40 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:items-center"
+      onClick={onCancel}
+    >
+      <div role="dialog" aria-modal="true" className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
+        <h2 className="text-lg font-semibold tracking-tight">{t(lang, 'tvMusicTitle')}</h2>
+        <p className="mt-2 text-sm text-zinc-600">{t(lang, 'tvMusicBody')}</p>
+        <div className="mt-6 grid gap-2">
+          <Button onClick={() => onChoose('tv')}>{t(lang, 'tvMusicTV')}</Button>
+          <Button variant="secondary" onClick={() => onChoose('phone')}>{t(lang, 'tvMusicPhone')}</Button>
+          <Button variant="ghost" size="md" onClick={onCancel}>{t(lang, 'cancel')}</Button>
         </div>
       </div>
     </div>,
@@ -1434,6 +1475,12 @@ const BetYouCantGame = () => {
   const [tvMode, setTvMode] = useState(() => {
     try { return localStorage.getItem('tv') === '1'; } catch (e) { return false; }
   });
+  // Where the song clips play while this screen is the TV: 'tv' or
+  // 'phone' (the guessing player's). Asked each time TV mode is turned on.
+  const [tvMusic, setTvMusic] = useState(() => {
+    try { return localStorage.getItem('tvMusic') === 'phone' ? 'phone' : 'tv'; } catch (e) { return 'tv'; }
+  });
+  const [askingTvMusic, setAskingTvMusic] = useState(false);
 
   useEffect(() => {
     try { localStorage.setItem('lang', lang); } catch (e) {}
@@ -1523,7 +1570,7 @@ const BetYouCantGame = () => {
     let cancelled = false;
     const refresh = async () => {
       try {
-        const res = await fetch(`${apiBase()}/${gameId}${tvMode ? '?tv=1' : viewerQuery()}`);
+        const res = await fetch(`${apiBase()}/${gameId}${tvMode ? `?tv=1&music=${tvMusic === 'tv' ? 1 : 0}` : viewerQuery()}`);
         if (!res.ok) throw new Error('not found');
         const data = await res.json();
         if (!cancelled) {
@@ -1539,7 +1586,7 @@ const BetYouCantGame = () => {
     refresh();
     const interval = setInterval(refresh, 1500);
     return () => { cancelled = true; clearInterval(interval); };
-  }, [gameId, myToken, lang, tvMode]);
+  }, [gameId, myToken, lang, tvMode, tvMusic]);
 
   // Mirrors the server-resolved player index (gs.you, derived from our
   // secret token) into local state so the rest of the UI can keep indexing
@@ -1728,12 +1775,26 @@ const BetYouCantGame = () => {
     audio.play().then(() => stopClip()).catch(() => {});
     getAudioCtx();
   };
+  // Turning TV mode on first asks where the songs should play (see
+  // chooseTvMusic); turning it off is immediate.
   const toggleTv = () => {
-    const next = !tvMode;
-    if (next) unlockAudio(); else stopClip();
+    if (!tvMode) { setAskingTvMusic(true); return; }
+    stopClip();
     setClipError(false);
-    setTvMode(next);
-    try { localStorage.setItem('tv', next ? '1' : '0'); } catch (e) {}
+    setTvMode(false);
+    try { localStorage.setItem('tv', '0'); } catch (e) {}
+  };
+  const chooseTvMusic = (where) => {
+    setAskingTvMusic(false);
+    // The tap on the choice is what lets this screen play sound later.
+    if (where === 'tv') unlockAudio(); else stopClip();
+    setClipError(false);
+    setTvMusic(where);
+    setTvMode(true);
+    try {
+      localStorage.setItem('tv', '1');
+      localStorage.setItem('tvMusic', where);
+    } catch (e) {}
   };
   const songVisibleToMe = !!(gs && gs.track && gs.track.title);
   // Stop as soon as the challenge is over or the performer sees the answer.
@@ -1746,18 +1807,18 @@ const BetYouCantGame = () => {
   // On the TV a song clip starts by itself, once per challenge.
   const tvClipRef = React.useRef(null);
   useEffect(() => {
-    if (!tvMode || !gs || gs.phase !== 'performing' || gs.currentTaskType !== 'music' || songVisibleToMe || gs.showResults) return;
+    if (!tvMode || tvMusic !== 'tv' || !gs || gs.phase !== 'performing' || gs.currentTaskType !== 'music' || songVisibleToMe || gs.showResults) return;
     if (tvClipRef.current === gs.performEndsAt) return;
     tvClipRef.current = gs.performEndsAt;
     playClip();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tvMode, gs]);
+  }, [tvMode, tvMusic, gs]);
 
   const revealSong = () => { stopClip(); return post('/revealSong'); };
 
   const startChallenge = () => {
     const task = currentTaskObject(gs);
-    if (task && task.type === 'music' && !gs.tvConnected) playClip();
+    if (task && task.type === 'music' && !gs.tvPlaysMusic) playClip();
     if (task && !task.time) return post('/startChallenge', { noTimeLimit: true });
     return post('/startChallenge', { taskTimeSeconds: (task && task.time) || 30 });
   };
@@ -1834,7 +1895,10 @@ const BetYouCantGame = () => {
     </Button>
   );
   const shell = (children, actions, logoProps) => (
-    <AppShell lang={lang} setLang={setLang} actions={<>{actions}{tvToggle}</>} {...logoProps}>{children}</AppShell>
+    <AppShell lang={lang} setLang={setLang} actions={<>{actions}{tvToggle}</>} {...logoProps}>
+      {children}
+      {askingTvMusic && <TvMusicDialog lang={lang} onChoose={chooseTvMusic} onCancel={() => setAskingTvMusic(false)} />}
+    </AppShell>
   );
 
   if (new URLSearchParams(window.location.search).has('rules')) {
@@ -2245,11 +2309,11 @@ const BetYouCantGame = () => {
 
         {isSong && !gs.showResults && (
           <div className="mt-4">
-            {gs.tvConnected && <Notice tone="accent" className="mb-3">{t(lang, 'songPlaysOnTV')}</Notice>}
+            {gs.tvPlaysMusic && <Notice tone="accent" className="mb-3">{t(lang, 'songPlaysOnTV')}</Notice>}
             {iAmCurrent ? (
               !songVisibleToMe && (
                 <div className="flex flex-col gap-2 sm:flex-row">
-                  {!gs.tvConnected && (
+                  {!gs.tvPlaysMusic && (
                     <Button variant="secondary" onClick={clipPlaying ? stopClip : playClip}>
                       {clipPlaying ? t(lang, 'stopClip') : t(lang, 'playClip')}
                     </Button>
@@ -2257,7 +2321,7 @@ const BetYouCantGame = () => {
                   <Button className="flex-1" onClick={revealSong}>{t(lang, 'showSong')}</Button>
                 </div>
               )
-            ) : !gs.tvConnected && (
+            ) : !gs.tvPlaysMusic && (
               <Notice tone="accent">{t(lang, 'songPlaysOn', currentPlayer.name)}</Notice>
             )}
             {iAmCurrent && !tvMode && clipError && <p className="mt-2 text-sm text-rose-600">{t(lang, 'clipError')}</p>}
@@ -2377,9 +2441,13 @@ const BetYouCantGame = () => {
         <TwoColumn
           main={<>
             {apiError && <Notice tone="danger">{apiError}</Notice>}
-            {clipError && (
+            {clipError && tvMusic === 'tv' && (
               <Button block onClick={playClip}>{t(lang, 'tvEnableSound')}</Button>
             )}
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-white px-4 py-2 text-sm text-zinc-600">
+              <span>{t(lang, tvMusic === 'tv' ? 'tvMusicNowTV' : 'tvMusicNowPhone')}</span>
+              <Button variant="ghost" size="sm" onClick={() => setAskingTvMusic(true)}>{t(lang, 'tvMusicChange')}</Button>
+            </div>
             <div className="pointer-events-none select-none" aria-hidden="true">{phaseView}</div>
           </>}
           side={<>

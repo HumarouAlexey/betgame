@@ -80,13 +80,15 @@ phones. Anything hidden from the current player (the song, a mental task
 before the bets are in) stays hidden on the TV too, since they're looking
 at it.
 
-While a TV is showing the game, song clips play on the TV, once, instead
-of on the performer's phone. If the TV is switched off or closed, clips
-go back to the phone within a few seconds. Browsers only play sound after
-a tap on the page, which the TV switch counts as; if the TV was reloaded
-in TV mode, it shows a "Turn on the sound" button instead. Tap **TV**
-again to turn the mode off. The switch is only offered on devices that
-haven't joined as a player.
+Turning TV mode on asks where song clips should play: **On the TV** or
+**On the player's phone**; the TV screen shows the choice with a Change
+button. On the TV, a clip plays there once instead of on the performer's
+phone; if the TV is switched off or closed, clips go back to the phone
+within a few seconds. Browsers only play sound after a tap on the page,
+which the choice counts as; if the TV was reloaded in TV mode, it shows a
+"Turn on the sound" button instead. Tap **TV** again to turn the mode
+off. The switch is only offered on devices that haven't joined as a
+player, at any point in the game.
 
 ## Duels
 
