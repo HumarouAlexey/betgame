@@ -440,7 +440,7 @@ const RULES = {
       'Испытание начинается, когда поставили все.',
     ] },
     { title: 'Результат и деньги', example: {
-      caption: 'Пример для трёх игроков: главный игрок выполняет задание, А ставит €20, Б ставит €10. Все четыре варианта ставок:',
+      caption: 'Пример для трёх игроков: у каждого по €100. Главный игрок выполняет задание, А ставит €20, Б ставит €10. Все четыре варианта ставок, и сколько у каждого станет денег:',
       performer: 'Главный игрок', initial: 'Г',
       bets: [{ name: 'А', amount: 20 }, { name: 'Б', amount: 10 }],
       yes: 'Да', no: 'Нет', variant: 'Вариант',
@@ -507,7 +507,7 @@ const RULES = {
       'The challenge starts once everyone has bet.',
     ] },
     { title: 'Results and money', example: {
-      caption: 'Example with three players: the performer takes on the task, A bets €20 and B bets €10. All four ways they can bet:',
+      caption: 'Example with three players, each with €100. The performer takes on the task, A bets €20 and B bets €10. All four ways they can bet, and how much money each player ends up with:',
       performer: 'Performer', initial: 'P',
       bets: [{ name: 'A', amount: 20 }, { name: 'B', amount: 10 }],
       yes: 'Yes', no: 'No', variant: 'Case',
@@ -599,7 +599,12 @@ const RulesExample = ({ example: ex }) => {
             <li key={r.key} className="flex items-center gap-2.5">
               <Person initial={r.initial} main={r.main} />
               <span className="min-w-0 flex-1 truncate text-sm text-zinc-700">{r.name}</span>
-              <span className={cx('font-bold tabular-nums', tone(r.value))}>{money(r.value)}</span>
+              <span className="text-right leading-tight">
+                <span className={cx('block font-bold tabular-nums', tone(r.value))}>{money(r.value)}</span>
+                <span className="block whitespace-nowrap text-xs tabular-nums text-zinc-500">
+                  €{STARTING_MONEY} → <strong className="font-semibold text-zinc-800">€{STARTING_MONEY + r.value}</strong>
+                </span>
+              </span>
             </li>
           ))}
         </ul>
