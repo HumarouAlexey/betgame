@@ -30,6 +30,15 @@ player who has joined can start the game from the same screen. The same link kee
 after the start: a late joiner takes the last seat in the turn order and
 starts with €100.
 
+## Rounds
+
+Whoever starts the game chooses how many rounds to play: an even number
+from 2 to 20 (4 unless changed). A round is one turn for every player, and
+rounds alternate direction, so each pair of rounds is fair to everyone. The
+game ends by itself after the last round; from the final results any player
+can add 2 more rounds, as many times as you like, with everyone keeping
+their money. A game ended early can be carried on the same way.
+
 ## Removing players
 
 In a game, any player can tap Results to open the standings, then
@@ -47,6 +56,9 @@ plays as that player, so only scan your own. Onlookers who haven't joined
 don't get the codes.
 
 ## Song challenges
+
+Songs are optional: switch them off when starting the game, or at any time
+under Results. A song already in play is finished.
 
 In a song challenge a 30-second clip plays on the performer's phone, and
 they have to name the artist or band before it ends (the song title isn't

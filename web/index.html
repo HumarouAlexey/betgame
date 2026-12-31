@@ -31,6 +31,8 @@ const { useState, useEffect } = React;
 const MIN_BET = 5;
 const STARTING_MONEY = 100;
 const RESCUE_AMOUNT = 100;
+// Must match maxRounds in main.go.
+const MAX_ROUNDS = 20;
 // Length of a Deezer preview, and so of a song challenge (songSeconds in deezer.go).
 const SONG_SECONDS = 30;
 // "Exactly 10 seconds" counts within this many seconds either way.
@@ -98,6 +100,18 @@ const STRINGS = {
     youWereRemoved: 'You were removed from the game. You can join again as a new player.',
     noPlayersYet: 'Nobody has joined yet.',
     youBadge: 'You',
+    roundsLabel: 'How many rounds?',
+    roundsHint: (rounds, players) => `${rounds * players} turns in all. Always an even number, so everyone plays on equal terms.`,
+    fewerRounds: 'Fewer rounds',
+    moreRounds: 'More rounds',
+    roundOf: (n, total) => `Round ${n} of ${total}`,
+    songsLabel: 'Song challenges',
+    songsHint: 'You can change this during the game, under Results.',
+    songsGameHint: 'Switching this affects everyone. A song already in play is finished.',
+    songsUnavailable: "Songs aren't available right now: the server can't reach Deezer.",
+    finalResultsBtn: 'Show the final results',
+    extendBtn: 'Play 2 more rounds',
+    extendHint: 'Money and seats stay as they are. The game continues for everyone.',
     startGame: 'Start Game',
     startGameConfirmTitle: 'Start the game?',
     startGameConfirmBody: (n) => `Players in the game: ${n}. Make sure everyone is on the list; latecomers can still join with €${STARTING_MONEY}.`,
@@ -119,7 +133,7 @@ const STRINGS = {
     landingNoteTV: 'A TV can show the game too.',
     endGame: 'End Game',
     endGameConfirmTitle: 'End the game for everyone?',
-    endGameConfirmBody: "Everyone will see the final standings, and this game can't be continued.",
+    endGameConfirmBody: "Everyone will see the final standings. You can still carry on from there with 2 more rounds.",
     endGameConfirmBtn: 'End game',
     turnBadge: 'Turn',
     yourTurn: 'Your turn!',
@@ -285,6 +299,18 @@ const STRINGS = {
     youWereRemoved: 'Вас удалили из игры. Можно присоединиться заново как новый игрок.',
     noPlayersYet: 'Пока никто не присоединился.',
     youBadge: 'Вы',
+    roundsLabel: 'Сколько раундов играем?',
+    roundsHint: (rounds, players) => `Всего ходов: ${rounds * players}. Число всегда чётное, чтобы все были в равных условиях.`,
+    fewerRounds: 'Меньше раундов',
+    moreRounds: 'Больше раундов',
+    roundOf: (n, total) => `Раунд ${n} из ${total}`,
+    songsLabel: 'Задания с песнями',
+    songsHint: 'Можно изменить и во время игры, в «Результатах».',
+    songsGameHint: 'Меняется сразу для всех. Песня, которая уже выпала, доигрывается.',
+    songsUnavailable: 'Песни сейчас недоступны: у сервера нет связи с Deezer.',
+    finalResultsBtn: 'Показать итоги',
+    extendBtn: 'Сыграть ещё 2 раунда',
+    extendHint: 'Деньги и места сохранятся. Игра продолжится для всех.',
     startGame: 'Начать игру',
     startGameConfirmTitle: 'Начать игру?',
     startGameConfirmBody: (n) => `Игроков в игре: ${n}. Проверьте, что все в списке; опоздавшие смогут присоединиться позже с €${STARTING_MONEY}.`,
@@ -306,7 +332,7 @@ const STRINGS = {
     landingNoteTV: 'Игру можно вывести и на телевизор.',
     endGame: 'Завершить игру',
     endGameConfirmTitle: 'Завершить игру для всех?',
-    endGameConfirmBody: 'Все увидят итоговую таблицу, а продолжить эту игру будет нельзя.',
+    endGameConfirmBody: 'Все увидят итоговую таблицу. Оттуда игру можно будет продолжить ещё на 2 раунда.',
     endGameConfirmBtn: 'Завершить',
     turnBadge: 'Ход',
     yourTurn: 'Ваш ход!',
@@ -436,7 +462,7 @@ const RULES = {
     { title: 'Подготовка', items: [
       'На главной странице нажмите «Создать игру».',
       'Покажите остальным QR-код или отправьте ссылку. Каждый открывает её на своём телефоне и вводит имя.',
-      'Начать игру может любой, кто уже присоединился.',
+      'Начать игру может любой, кто уже присоединился. При старте он выбирает, сколько раундов играть (чётное число, от 2 до 20) и нужны ли задания с песнями.',
       'Опоздавшие могут войти в любой момент: они встают в конец очереди и получают те же стартовые €100.',
       'Если есть телевизор или ноутбук, откройте на нём ссылку (не вводя имя) и нажмите «ТВ». Это можно сделать в любой момент, даже посреди игры. На большом экране будет видно, что происходит, а песни будут играть там или на телефоне игрока — на выбор.',
     ] },
@@ -444,12 +470,12 @@ const RULES = {
       'У каждого на старте €100.',
       'В свой ход бросаете «виртуальный» кубик.',
       'После броска выпадает испытание одного из пяти видов. Виды идут вперемешку, но поровну: из каждых десяти испытаний по два каждого вида, и один вид не выпадает больше двух раз подряд.',
-      'Порядок ходов — «змейкой»: в первом круге 1-2-3, во втором 3-2-1, в третьем снова 1-2-3. Так никто не ходит всегда первым или последним. Игрок на краю ходит два раза подряд.',
+      'Порядок ходов — «змейкой»: в первом раунде 1-2-3, во втором 3-2-1, в третьем снова 1-2-3. Так никто не ходит всегда первым или последним. Игрок на краю ходит два раза подряд.',
     ] },
     { title: 'Виды испытаний', items: [
       ['Ловкость', 'задание для рук и тела: сложить, подбросить, поймать, удержать. Задание видят все сразу.'],
       ['Смекалка', 'загадки и счёт на время. Тот, кто выполняет, увидит задание только после всех ставок, чтобы не начал решать заранее.'],
-      ['Угадай песню', 'звучит 30-секундный отрывок, нужно назвать исполнителя или группу до конца отрывка (название песни не нужно). Остальные видят ответ сразу, а отвечающий — после кнопки «Я ответил» или когда отрывок закончится.'],
+      ['Угадай песню', 'звучит 30-секундный отрывок, нужно назвать исполнителя или группу до конца отрывка (название песни не нужно). Песни можно выключить при старте или во время игры, в таблице результатов. Остальные видят ответ сразу, а отвечающий — после кнопки «Я ответил» или когда отрывок закончится.'],
       ['Дуэль', 'игрок видит задание и выбирает соперника. Остальные ставят, кто победит. Соперник не ставит. Ничья — переиграйте.'],
       ['Слепая ставка', 'игрок выбирает вид испытания (ловкость, смекалка или песня), а остальные ставят, ещё не зная задания. Потом задание раскрывается.'],
       'Некоторые испытания — мини-игры на телефоне (например, остановить скрытый секундомер на 10 секундах). Результат тогда засчитывает сам телефон.',
@@ -485,8 +511,10 @@ const RULES = {
       'Ставки на старое задание отменяются, их нужно сделать заново. Слепые ставки сохраняются: старое задание тогда никто не видел.',
     ] },
     { title: 'Конец игры', items: [
-      'Игра идёт, сколько захотите. Завершить её может игрок, чей сейчас ход, кнопкой «Завершить игру».',
-      'Лучше играть чётное число кругов: 2, 4, 6… Из-за порядка «змейкой» (1-2-3, потом 3-2-1) за каждые два круга все сходят одинаково и в равных условиях, и деньги распределятся честнее.',
+      'Игра заканчивается сама, когда сыграны все раунды. Раунд — это по одному ходу каждого игрока.',
+      'Число раундов всегда чётное: из-за порядка «змейкой» (1-2-3, потом 3-2-1) за каждые два раунда все сходят одинаково и в равных условиях.',
+      'После итогов любой игрок может продлить игру ещё на 2 раунда, и так сколько угодно раз. Деньги сохраняются.',
+      'Завершить раньше может игрок, чей сейчас ход, кнопкой «Завершить игру».',
       'Побеждает тот, у кого больше всех денег.',
     ] },
     { title: 'Полезное', items: [
@@ -506,7 +534,7 @@ const RULES = {
     { title: 'Getting started', items: [
       'On the home page, tap "Create a game".',
       'Show everyone the QR code or send the link. Each player opens it on their own phone and enters a name.',
-      'Anyone who has joined can start the game.',
+      'Anyone who has joined can start the game. They choose how many rounds to play (an even number, from 2 to 20) and whether to have song challenges.',
       'Latecomers can join at any time: they take the last place in the turn order and get the same €100 to start.',
       'If you have a TV or laptop, open the link there (without entering a name) and tap "TV". You can do it at any point, even mid-game. The big screen shows what is going on, and the songs play either there or on the player\'s phone, your choice.',
     ] },
@@ -519,7 +547,7 @@ const RULES = {
     { title: 'Kinds of challenge', items: [
       ['Skill', 'a task for your hands and body: fold, flip, catch, balance. Everyone sees it right away.'],
       ['Mental', "riddles and quick sums against the clock. The performer sees the task only once everyone has bet, so they can't start early."],
-      ['Guess the song', 'a 30-second clip plays; name the artist or band before it ends (no need for the title). Everyone else sees the answer at once; the performer sees it after tapping "I\'ve answered" or when the clip ends.'],
+      ['Guess the song', 'a 30-second clip plays; name the artist or band before it ends (no need for the title). Songs can be switched off at the start or during the game, in the standings. Everyone else sees the answer at once; the performer sees it after tapping "I\'ve answered" or when the clip ends.'],
       ['Duel', 'the player sees the task and picks an opponent. Everyone else bets on who wins. The opponent doesn\'t bet. A tie? Play it again.'],
       ['Blind bet', 'the player picks a kind of challenge (skill, mental or song) and everyone bets before seeing the task. Then it is revealed.'],
       'Some challenges are mini-games on the phone (like stopping a hidden stopwatch at 10 seconds). The phone then records the result itself.',
@@ -555,8 +583,10 @@ const RULES = {
       'Bets on the old task are cancelled and placed again. Blind bets stay: nobody had seen the old task.',
     ] },
     { title: 'End of the game', items: [
-      'Play as long as you like. The player whose turn it is can end the game with "End game".',
-      'It is best to play an even number of rounds: 2, 4, 6… Because turns snake back and forth (1-2-3, then 3-2-1), every two rounds give everyone the same turns on equal terms, so the money ends up shared out more fairly.',
+      'The game ends by itself once all the rounds are played. A round is one turn for every player.',
+      'The number of rounds is always even: because turns snake back and forth (1-2-3, then 3-2-1), every two rounds give everyone the same turns on equal terms.',
+      'After the final results, any player can add 2 more rounds, as many times as you like. Everyone keeps their money.',
+      'The player whose turn it is can end the game early with "End game".',
       'Whoever has the most money wins.',
     ] },
     { title: 'Good to know', items: [
@@ -757,6 +787,60 @@ const ConfirmDialog = ({ title, body, confirmLabel, cancelLabel, onConfirm, onCa
         <div className="mt-6 grid grid-cols-2 gap-2">
           <Button variant="secondary" autoFocus onClick={onCancel}>{cancelLabel}</Button>
           <Button variant={tone} onClick={onConfirm}>{confirmLabel}</Button>
+        </div>
+      </div>
+    </div>,
+    document.body
+  );
+};
+
+// Whether the game deals song challenges, as a switch.
+const SongsSwitch = ({ on, onChange, hint, lang }) => (
+  <button type="button" role="switch" aria-checked={on} onClick={() => onChange(!on)}
+    className="flex w-full items-center justify-between gap-4 rounded-xl text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
+  >
+    <span>
+      <span className="block text-sm font-medium text-zinc-900">{t(lang, 'songsLabel')}</span>
+      <span className="mt-0.5 block text-xs text-zinc-500">{hint}</span>
+    </span>
+    <span aria-hidden="true" className={cx('flex h-7 w-12 shrink-0 rounded-full p-1 transition-colors', on ? 'bg-indigo-600' : 'bg-zinc-300')}>
+      <span className={cx('h-5 w-5 rounded-full bg-white shadow transition-transform', on && 'translate-x-5')} />
+    </span>
+  </button>
+);
+
+// Asked before the game starts: how many rounds, and with songs or not.
+const StartDialog = ({ players, initialRounds, initialMusicOn, musicAvailable, lang, onStart, onCancel }) => {
+  const [rounds, setRounds] = useState(initialRounds);
+  const [musicOn, setMusicOn] = useState(initialMusicOn);
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape') onCancel(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onCancel]);
+  return ReactDOM.createPortal(
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-zinc-900/40 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:items-center"
+      onClick={onCancel}
+    >
+      <div role="dialog" aria-modal="true" className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
+        <h2 className="text-lg font-semibold tracking-tight">{t(lang, 'startGameConfirmTitle')}</h2>
+        <p className="mt-2 text-sm text-zinc-600">{t(lang, 'startGameConfirmBody', players)}</p>
+        <div className="mt-5 border-t border-zinc-100 pt-5">
+          <p className="text-sm font-medium">{t(lang, 'roundsLabel')}</p>
+          <div className="mt-3 flex items-center justify-center gap-4">
+            <Button variant="secondary" size="md" aria-label={t(lang, 'fewerRounds')} disabled={rounds <= 2} onClick={() => setRounds(r => r - 2)}>−</Button>
+            <span className="w-14 text-center text-3xl font-bold tabular-nums" aria-live="polite">{rounds}</span>
+            <Button variant="secondary" size="md" aria-label={t(lang, 'moreRounds')} disabled={rounds >= MAX_ROUNDS} onClick={() => setRounds(r => r + 2)}>+</Button>
+          </div>
+          <p className="mt-3 text-xs text-zinc-500">{t(lang, 'roundsHint', rounds, players)}</p>
+        </div>
+        <div className="mt-5 border-t border-zinc-100 pt-5">
+          <SongsSwitch on={musicOn} onChange={setMusicOn} hint={t(lang, musicAvailable ? 'songsHint' : 'songsUnavailable')} lang={lang} />
+        </div>
+        <div className="mt-6 grid grid-cols-2 gap-2">
+          <Button variant="secondary" onClick={onCancel}>{t(lang, 'cancel')}</Button>
+          <Button onClick={() => onStart(rounds, musicOn)}>{t(lang, 'startGameConfirmBtn')}</Button>
         </div>
       </div>
     </div>,
@@ -1736,7 +1820,10 @@ const BetYouCantGame = () => {
     return () => window.removeEventListener('beforeunload', onBeforeUnload);
   }, [inProgress]);
 
-  const startTheGame = () => post('/start');
+  const startTheGame = async (rounds, musicOn) => {
+    const result = await post('/start', { rounds, musicOn });
+    if (result.error) setApiError(result.error);
+  };
   const rollDice = () => post('/roll');
   const selectBlindBetType = (type) => post('/blindType', { type });
   const revealBlindTask = () => post('/reveal');
@@ -1849,6 +1936,14 @@ const BetYouCantGame = () => {
   const chooseOpponent = (player) => post('/duelOpponent', { playerId: player.id, name: player.name });
   const nextTurn = () => post('/nextTurn');
   const endGame = () => post('/end');
+  const extendGame = async () => {
+    const result = await post('/extend');
+    if (result.error) setApiError(result.error);
+  };
+  const setMusicOn = async (on) => {
+    const result = await post('/music', { on });
+    if (result.error) setApiError(result.error);
+  };
 
   // QR code and link for joining; shown in the lobby and, mid-game, next to
   // the standings so latecomers can still get in.
@@ -2052,13 +2147,13 @@ const BetYouCantGame = () => {
             </div>}
           </Card>
           {confirming === 'start' && isMe && (
-            <ConfirmDialog
-              tone="primary"
-              title={t(lang, 'startGameConfirmTitle')}
-              body={t(lang, 'startGameConfirmBody', gs.players.length)}
-              confirmLabel={t(lang, 'startGameConfirmBtn')}
-              cancelLabel={t(lang, 'cancel')}
-              onConfirm={() => { setConfirming(null); startTheGame(); }}
+            <StartDialog
+              players={gs.players.length}
+              initialRounds={gs.rounds}
+              initialMusicOn={gs.musicOn}
+              musicAvailable={gs.musicAvailable}
+              lang={lang}
+              onStart={(rounds, musicOn) => { setConfirming(null); startTheGame(rounds, musicOn); }}
               onCancel={() => setConfirming(null)}
             />
           )}
@@ -2104,7 +2199,14 @@ const BetYouCantGame = () => {
               </li>
             ))}
           </ol>
-          <Button block className="mt-6" onClick={() => window.location.href = window.location.origin + window.location.pathname}>
+          {apiError && <Notice tone="danger" className="mt-6">{apiError}</Notice>}
+          {myPlayerId !== null && !tvMode && (
+            <div className="mt-6">
+              <Button block onClick={extendGame}>{t(lang, 'extendBtn')}</Button>
+              <p className="mt-2 text-center text-xs text-zinc-500">{t(lang, 'extendHint')}</p>
+            </div>
+          )}
+          <Button block variant="secondary" className="mt-4" onClick={() => window.location.href = window.location.origin + window.location.pathname}>
             {t(lang, 'playAgain')}
           </Button>
         </Card>
@@ -2181,6 +2283,13 @@ const BetYouCantGame = () => {
     );
   }
 
+  const roundLine = (
+    <p className="text-center text-sm font-medium tabular-nums text-zinc-500">{t(lang, 'roundOf', gs.round, gs.rounds)}</p>
+  );
+  // The last round is an even one, so it ends with the first seat.
+  const isLastTurn = gs.round >= gs.rounds && gs.currentPlayerIndex === 0;
+  const songsOffered = gs.musicAvailable && gs.musicOn;
+
   let phaseView = null;
 
   if (gs.phase === 'playing') {
@@ -2209,8 +2318,8 @@ const BetYouCantGame = () => {
         title={iAmCurrent ? t(lang, 'chooseChallengeType') : t(lang, 'chooseChallengeTypeOther', currentPlayer.name)}
       >
         <Notice tone="warning" className="mb-6">{t(lang, 'blindBetWarning')}</Notice>
-        <div className={cx('grid gap-3', gs.musicAvailable ? 'sm:grid-cols-3' : 'sm:grid-cols-2')}>
-          {[['skill', 'skillTaskBtn'], ['mental', 'mentalTaskBtn'], ...(gs.musicAvailable ? [['music', 'musicTaskBtn']] : [])].map(([type, key]) => (
+        <div className={cx('grid gap-3', songsOffered ? 'sm:grid-cols-3' : 'sm:grid-cols-2')}>
+          {[['skill', 'skillTaskBtn'], ['mental', 'mentalTaskBtn'], ...(songsOffered ? [['music', 'musicTaskBtn']] : [])].map(([type, key]) => (
             <button
               key={type}
               type="button"
@@ -2460,7 +2569,7 @@ const BetYouCantGame = () => {
                   : t(lang, 'rescuedOther', gs.players[pid].name, RESCUE_AMOUNT)}
               </Notice>
             ))}
-            <Button block className="mt-6" onClick={nextTurn} disabled={!iAmCurrent}>{t(lang, 'continueBtn')}</Button>
+            <Button block className="mt-6" onClick={nextTurn} disabled={!iAmCurrent}>{t(lang, isLastTurn ? 'finalResultsBtn' : 'continueBtn')}</Button>
             {waitingContinue}
           </div>
         )}
@@ -2484,6 +2593,7 @@ const BetYouCantGame = () => {
               <span>{t(lang, tvMusic === 'tv' ? 'tvMusicNowTV' : 'tvMusicNowPhone')}</span>
               <Button variant="ghost" size="sm" onClick={() => setAskingTvMusic(true)}>{t(lang, 'tvMusicChange')}</Button>
             </div>
+            {roundLine}
             <div className="pointer-events-none select-none" aria-hidden="true">{phaseView}</div>
           </>}
           side={<>
@@ -2510,6 +2620,11 @@ const BetYouCantGame = () => {
                 onRemove={managing ? setPendingRemoval : undefined}
                 onShowLink={myPlayerId !== null && myToken && !tvMode ? showPlayerLink : undefined}
               />
+              {myPlayerId !== null && !tvMode && (
+                <Card className="p-4">
+                  <SongsSwitch on={gs.musicOn} onChange={setMusicOn} hint={t(lang, gs.musicAvailable ? 'songsGameHint' : 'songsUnavailable')} lang={lang} />
+                </Card>
+              )}
               <Button variant="secondary" block onClick={toggleStandings}>{t(lang, 'backToGame')}</Button>
               <div className="text-center"><RulesLink lang={lang} /></div>
               {myPlayerId !== null && !tvMode && (
@@ -2540,6 +2655,7 @@ const BetYouCantGame = () => {
       <div className={cx('space-y-4 lg:space-y-6', showingStandings && 'hidden')}>
         {renderJoinBar()}
         {apiError && <Notice tone="danger">{apiError}</Notice>}
+        {roundLine}
         {phaseView}
         {confirming === 'end' && iAmCurrent && (
           <ConfirmDialog

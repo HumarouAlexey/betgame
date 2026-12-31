@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"io"
 	"io/fs"
 	"log"
 	"math/big"
@@ -36,6 +37,13 @@ const (
 	rescueThreshold = 10
 	rescueAmount    = 100
 	maxNameLength   = 24
+	// A game is played in pairs of rounds, one in each direction, so that
+	// everyone gets the same turns on equal terms. Whoever starts it picks
+	// an even number up to maxRounds; it can be extended by extraRounds at
+	// a time after that, without a limit.
+	defaultRounds = 4
+	maxRounds     = 20
+	extraRounds   = 2
 	// A TV counts as connected while it has asked for the game within this
 	// many milliseconds; it asks every 1.5 s.
 	tvTimeoutMs = 5000
@@ -63,7 +71,12 @@ type ReplaceAnswer struct {
 }
 
 type GameState struct {
-	Phase            string      `json:"phase"`
+	Phase string `json:"phase"`
+	// Round is the round being played, from 1, and Rounds how many the
+	// game lasts. Even rounds go from the last seat to the first (1-2-3,
+	// 3-2-1, 1-2-3, ...) so nobody always goes first or last.
+	Round            int         `json:"round"`
+	Rounds           int         `json:"rounds"`
 	Players          []Player    `json:"players"`
 	CurrentPlayerIdx int         `json:"currentPlayerIndex"`
 	DiceValue        *int        `json:"diceValue"`
@@ -88,6 +101,9 @@ type GameState struct {
 	// MusicAvailable says whether song challenges can be dealt right now
 	// (the server needs to reach Deezer).
 	MusicAvailable bool `json:"musicAvailable"`
+	// MusicOn says whether the players want song challenges at all; any of
+	// them can switch it before or during the game.
+	MusicOn bool `json:"musicOn"`
 	// DuelOpponent is the player the performer challenged in a duel. In a
 	// duel, a bet on success is a bet on the performer winning.
 	DuelOpponent *int `json:"duelOpponent"`
@@ -136,10 +152,9 @@ type Game struct {
 	// shuffled bag (see drawTaskType); lastType is the one dealt most recently.
 	typeBag  []string
 	lastType string
-	// reverse says the current round goes from the last seat to the first.
-	// Rounds alternate direction (1-2-3, 3-2-1, 1-2-3, ...) so nobody always
-	// goes first or last.
-	reverse bool
+	// roundDone says the game ended by finishing its last round, rather
+	// than being cut short, so extending it opens a new round.
+	roundDone bool
 }
 
 // taskTypeBag is one round of challenge types. Dealing from a shuffled bag
@@ -151,33 +166,39 @@ var taskTypeBag = []string{"skill", "skill", "mental", "mental", "music", "music
 // drawTaskType deals the next challenge type, refilling and reshuffling the
 // bag when it runs out. A fresh bag never opens with the type the previous
 // one ended on, so a streak can't straddle two bags. Types in skip (song
-// challenges without Deezer, duels with nobody to challenge) are passed over.
+// challenges without Deezer or switched off, duels with nobody to
+// challenge) are passed over and left out of a fresh bag.
 func (g *Game) drawTaskType(skip map[string]bool) string {
 	for {
-		if t := g.drawFromBag(); !skip[t] {
+		if len(g.typeBag) == 0 {
+			g.typeBag = g.freshBag(skip)
+		}
+		t := g.typeBag[0]
+		g.typeBag = g.typeBag[1:]
+		if !skip[t] {
+			g.lastType = t
 			return t
 		}
 	}
 }
 
-func (g *Game) drawFromBag() string {
-	if len(g.typeBag) == 0 {
-		bag := append([]string(nil), taskTypeBag...)
-		mrand.Shuffle(len(bag), func(i, j int) { bag[i], bag[j] = bag[j], bag[i] })
-		if bag[0] == g.lastType {
-			for i := 1; i < len(bag); i++ {
-				if bag[i] != g.lastType {
-					bag[0], bag[i] = bag[i], bag[0]
-					break
-				}
+func (g *Game) freshBag(skip map[string]bool) []string {
+	bag := []string{}
+	for _, t := range taskTypeBag {
+		if !skip[t] {
+			bag = append(bag, t)
+		}
+	}
+	mrand.Shuffle(len(bag), func(i, j int) { bag[i], bag[j] = bag[j], bag[i] })
+	if bag[0] == g.lastType {
+		for i := 1; i < len(bag); i++ {
+			if bag[i] != g.lastType {
+				bag[0], bag[i] = bag[i], bag[0]
+				break
 			}
 		}
-		g.typeBag = bag
 	}
-	t := g.typeBag[0]
-	g.typeBag = g.typeBag[1:]
-	g.lastType = t
-	return t
+	return bag
 }
 
 var (
@@ -363,6 +384,8 @@ var errMessages = map[string]errMsg{
 	"mustJoinFirst":      {"you must join the game as a player first", "сначала нужно присоединиться к игре"},
 	"playerChanged":      {"the player list has changed, try again", "список игроков изменился, попробуйте ещё раз"},
 	"musicUnavailable":   {"song challenges need the server to reach Deezer", "для заданий с песнями серверу нужен доступ к Deezer"},
+	"musicOff":           {"songs are switched off in this game", "песни в этой игре выключены"},
+	"invalidRounds":      {"choose an even number of rounds, from 2 to 20", "выберите чётное число раундов, от 2 до 20"},
 	"noSong":             {"there is no song in play", "сейчас песня не играет"},
 	"duelistNoBet":       {"you're in the duel, so you can't bet on it", "ты участвуешь в дуэли, поэтому не можешь на неё ставить"},
 	"invalidOpponent":    {"choose another player as your opponent", "выберите соперником другого игрока"},
@@ -405,6 +428,9 @@ func getGame(id string) (*Game, bool) {
 func handleCreateGame(w http.ResponseWriter, r *http.Request) {
 	state := GameState{
 		Phase:            "lobby",
+		Round:            1,
+		Rounds:           defaultRounds,
+		MusicOn:          true,
 		Players:          []Player{},
 		CurrentPlayerIdx: 0,
 		Bets:             map[int]Bet{},
@@ -465,12 +491,27 @@ func respondTV(w http.ResponseWriter, r *http.Request, g *Game) {
 	writeJSON(w, out)
 }
 
-// handleStart lets any player who has joined start the game; onlookers who
-// haven't joined yet can't.
+type startReq struct {
+	Rounds  *int  `json:"rounds"`
+	MusicOn *bool `json:"musicOn"`
+}
+
+// handleStart lets any player who has joined start the game, choosing how
+// many rounds to play and whether to have songs; onlookers who haven't
+// joined yet can't.
 func handleStart(w http.ResponseWriter, r *http.Request, id string) {
 	g, ok := getGame(id)
 	if !ok {
 		writeErrKey(w, r, 404, "gameNotFound")
+		return
+	}
+	var req startReq
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil && err != io.EOF {
+		writeErrKey(w, r, 400, "badRequest")
+		return
+	}
+	if req.Rounds != nil && (*req.Rounds < 2 || *req.Rounds > maxRounds || *req.Rounds%2 != 0) {
+		writeErrKey(w, r, 400, "invalidRounds")
 		return
 	}
 	g.mu.Lock()
@@ -484,9 +525,80 @@ func handleStart(w http.ResponseWriter, r *http.Request, id string) {
 		return
 	}
 	if g.state.Phase == "lobby" {
+		if req.Rounds != nil {
+			g.state.Rounds = *req.Rounds
+		}
+		if req.MusicOn != nil {
+			g.state.MusicOn = *req.MusicOn
+		}
 		g.state.Phase = "playing"
 	}
 	respondState(w, r, g)
+}
+
+// handleMusic lets any player switch song challenges on or off. A song
+// that is already in play is finished either way.
+func handleMusic(w http.ResponseWriter, r *http.Request, id string) {
+	g, ok := getGame(id)
+	if !ok {
+		writeErrKey(w, r, 404, "gameNotFound")
+		return
+	}
+	var req struct {
+		On bool `json:"on"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeErrKey(w, r, 400, "badRequest")
+		return
+	}
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if viewerFromRequest(g, r) == nil {
+		writeErrKey(w, r, 403, "mustJoinFirst")
+		return
+	}
+	if req.On && !g.state.MusicOn {
+		// Start a new bag, so songs come back right away.
+		g.typeBag = nil
+	}
+	g.state.MusicOn = req.On
+	respondState(w, r, g)
+}
+
+// handleExtend lets any player carry on after the final results: the game
+// gets extraRounds more. If it was cut short, the unfinished pair of rounds
+// is played out as well.
+func handleExtend(w http.ResponseWriter, r *http.Request, id string) {
+	g, ok := getGame(id)
+	if !ok {
+		writeErrKey(w, r, 404, "gameNotFound")
+		return
+	}
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if viewerFromRequest(g, r) == nil {
+		writeErrKey(w, r, 403, "mustJoinFirst")
+		return
+	}
+	// Someone else may have extended it first.
+	if g.state.Phase == "gameOver" {
+		g.extend()
+	}
+	respondState(w, r, g)
+}
+
+func (g *Game) extend() {
+	s := &g.state
+	s.Rounds = s.Round + s.Round%2 + extraRounds
+	switch {
+	case g.roundDone:
+		g.endRound()
+	case s.ShowResults:
+		g.nextTurn()
+	default:
+		// Cut short mid-challenge: the player gets a new turn.
+		g.startTurn(s.CurrentPlayerIdx)
+	}
 }
 
 type joinReq struct {
@@ -561,7 +673,7 @@ func handleRoll(w http.ResponseWriter, r *http.Request, id string) {
 	roll := mrand.Intn(6) + 1
 	g.state.Bets = map[int]Bet{}
 	g.state.DiceValue = &roll
-	skip := map[string]bool{"music": !musicAvailable(), "duel": len(g.state.Players) < 2}
+	skip := map[string]bool{"music": !g.state.MusicOn || !musicAvailable(), "duel": len(g.state.Players) < 2}
 	switch t := g.drawTaskType(skip); t {
 	case "skill":
 		idx, used := pickUnused(skillTaskCount, g.state.UsedSkillTasks)
@@ -617,6 +729,10 @@ func handleBlindType(w http.ResponseWriter, r *http.Request, id string) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	if !requireCurrentPlayer(w, r, g) {
+		return
+	}
+	if req.Type == "music" && !g.state.MusicOn {
+		writeErrKey(w, r, 409, "musicOff")
 		return
 	}
 	g.state.BlindBetTaskType = &req.Type
@@ -859,27 +975,42 @@ func handleNextTurn(w http.ResponseWriter, r *http.Request, id string) {
 		return
 	}
 
-	g.startTurn(g.nextPlayer())
+	g.nextTurn()
 	respondState(w, r, g)
 }
 
-// nextPlayer picks who plays after the current player, snaking through the
-// seats: at the end of a round the direction flips, so the player at that
-// end plays twice in a row (1-2-3, 3-2-1, 1-2-3, ...).
-func (g *Game) nextPlayer() int {
-	cur, n := g.state.CurrentPlayerIdx, len(g.state.Players)
-	if !g.reverse {
-		if cur+1 < n {
-			return cur + 1
-		}
-		g.reverse = true
-		return n - 1
+// reverse says the current round goes from the last seat to the first.
+func (g *Game) reverse() bool { return g.state.Round%2 == 0 }
+
+// nextTurn passes the turn on, snaking through the seats: at the end of a
+// round the direction flips, so the player at that end plays twice in a row
+// (1-2-3, 3-2-1, 1-2-3, ...).
+func (g *Game) nextTurn() {
+	cur := g.state.CurrentPlayerIdx
+	switch {
+	case !g.reverse() && cur+1 < len(g.state.Players):
+		g.startTurn(cur + 1)
+	case g.reverse() && cur > 0:
+		g.startTurn(cur - 1)
+	default:
+		g.endRound()
 	}
-	if cur > 0 {
-		return cur - 1
+}
+
+// endRound opens the next round, or ends the game after the last one.
+func (g *Game) endRound() {
+	if g.state.Round >= g.state.Rounds {
+		g.roundDone = true
+		g.state.Phase = "gameOver"
+		return
 	}
-	g.reverse = false
-	return 0
+	g.roundDone = false
+	g.state.Round++
+	if g.reverse() {
+		g.startTurn(len(g.state.Players) - 1)
+	} else {
+		g.startTurn(0)
+	}
 }
 
 // startTurn hands the turn to player idx with a clean slate.
@@ -1060,18 +1191,14 @@ func (g *Game) removePlayer(k int) {
 		s.CurrentPlayerIdx = shift(s.CurrentPlayerIdx) % len(s.Players)
 	case k == s.CurrentPlayerIdx:
 		// The turn passes to whoever would have played next.
-		if g.reverse {
-			if k > 0 {
-				g.startTurn(k - 1)
-			} else {
-				g.reverse = false
-				g.startTurn(0)
-			}
-		} else if k < len(s.Players) {
+		switch {
+		case g.reverse() && k > 0:
+			g.startTurn(k - 1)
+		case !g.reverse() && k < len(s.Players):
 			g.startTurn(k)
-		} else {
-			g.reverse = true
-			g.startTurn(len(s.Players) - 1)
+		default:
+			s.CurrentPlayerIdx = k % len(s.Players)
+			g.endRound()
 		}
 	case k < s.CurrentPlayerIdx:
 		s.CurrentPlayerIdx--
@@ -1197,6 +1324,10 @@ func apiHandler(w http.ResponseWriter, r *http.Request) {
 		handleStart(w, r, id)
 	case action == "join" && r.Method == http.MethodPost:
 		handleJoin(w, r, id)
+	case action == "music" && r.Method == http.MethodPost:
+		handleMusic(w, r, id)
+	case action == "extend" && r.Method == http.MethodPost:
+		handleExtend(w, r, id)
 	case action == "roll" && r.Method == http.MethodPost:
 		handleRoll(w, r, id)
 	case action == "blindType" && r.Method == http.MethodPost:
