@@ -38,6 +38,14 @@ confirm. A removed player loses their seat and money and can rejoin with
 the link as a new player; if it was their turn, the turn passes on.
 Onlookers who haven't joined can't remove anyone.
 
+## Getting back into the game
+
+In Results, the QR icon on each row shows that player's personal link.
+If someone's page got closed, any player can show them their code, and
+they return as themselves with their money and seat. Whoever opens a code
+plays as that player, so only scan your own. Onlookers who haven't joined
+don't get the codes.
+
 ## Song challenges
 
 In a song challenge a 30-second clip plays on the performer's phone, and

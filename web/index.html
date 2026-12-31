@@ -79,6 +79,10 @@ const STRINGS = {
     inviteHint: 'Scan the code or send the link.',
     standingsTitle: 'Standings',
     myQrBtn: 'My code to get back into the game',
+    playerQrBtn: (name) => `Code for ${name} to get back into the game`,
+    playerQrTitle: (name) => `Get ${name} back into the game`,
+    playerQrBody: (name) => `If ${name}'s page got closed, let them scan this code or send them the link: they'll return as themselves, with their money and seat.`,
+    playerQrWarning: (name) => `Only for ${name}: whoever opens it plays as them.`,
     myQrTitle: 'Get back into the game',
     myQrBody: "If this page gets closed, scan this code or open the link (on this phone or another) to return as yourself, with your money and seat.",
     myQrWarning: "Don't show it to others: whoever opens it plays as you.",
@@ -262,6 +266,10 @@ const STRINGS = {
     inviteHint: 'Отсканируйте код или отправьте ссылку.',
     standingsTitle: 'Таблица',
     myQrBtn: 'Мой код для возвращения в игру',
+    playerQrBtn: (name) => `Код для возвращения в игру: ${name}`,
+    playerQrTitle: (name) => `Вернуть в игру: ${name}`,
+    playerQrBody: () => 'Если у игрока закрылась страница, дайте отсканировать этот код или отправьте ссылку: игрок вернётся под своим именем, с деньгами и местом в очереди.',
+    playerQrWarning: (name) => `Этот код только для одного игрока (${name}): кто откроет ссылку, будет играть под этим именем.`,
     myQrTitle: 'Вернуться в игру',
     myQrBody: 'Если страница закроется, отсканируйте этот код или откройте ссылку (на этом или другом телефоне), чтобы вернуться под своим именем, с деньгами и местом в очереди.',
     myQrWarning: 'Не показывайте его другим: кто откроет ссылку, будет играть за вас.',
@@ -483,7 +491,7 @@ const RULES = {
     ] },
     { title: 'Полезное', items: [
       ['Результаты', 'кнопка в левом верхнем углу открывает таблицу с деньгами всех игроков.'],
-      ['Вернуться в игру', 'если страница закрылась, откройте снова свою ссылку. Её QR-код — значок рядом с вашим именем в таблице результатов. Не показывайте его другим: по нему можно играть за вас.'],
+      ['Вернуться в игру', 'если страница закрылась, откройте снова свою ссылку. Её QR-код — значок рядом с вашим именем в таблице результатов. Там есть коды всех игроков, так что показать ваш может любой участник. Сканируйте только свой: кто откроет код, играет за этого игрока.'],
       ['Управление игроками', 'в таблице результатов любой игрок может удалить того, кто ушёл. Удалённый может вернуться по общей ссылке, но как новый игрок.'],
       ['Язык', 'переключатель EN / RU в правом верхнем углу. Если больше половины игроков играют на русском, половина песен будет русской.'],
     ] },
@@ -553,7 +561,7 @@ const RULES = {
     ] },
     { title: 'Good to know', items: [
       ['Results', 'the button in the top-left corner opens the standings with everyone\'s money.'],
-      ['Getting back in', 'if your page gets closed, open your own link again. Its QR code is the icon next to your name in the standings. Don\'t show it to others: whoever opens it plays as you.'],
+      ['Getting back in', 'if your page gets closed, open your own link again. Its QR code is the icon next to your name in the standings. Every player\'s code is there, so anyone in the game can show you yours. Only scan your own: whoever opens a code plays as that player.'],
       ['Managing players', 'in the standings, any player can remove someone who has left. A removed player can come back with the shared link, but as a new player.'],
       ['Language', 'the EN / RU switch in the top-right corner. If more than half the players use Russian, half the songs are Russian.'],
     ] },
@@ -1055,9 +1063,11 @@ const QrIcon = () => (
   </svg>
 );
 
-// The viewer's own way back into the game: their personal link (with
-// their secret token) as a QR code and as text to copy.
-const MyLinkDialog = ({ url, lang, onClose }) => {
+// A player's way back into the game: their personal link (with their
+// secret token) as a QR code and as text to copy. `name` is set when the
+// link belongs to someone other than the viewer.
+const PlayerLinkDialog = ({ url, name, lang, onClose }) => {
+  const text = (part) => name ? t(lang, `playerQr${part}`, name) : t(lang, `myQr${part}`);
   const [copied, setCopied] = useState(false);
   useEffect(() => {
     const onKey = (e) => { if (e.key === 'Escape') onClose(); };
@@ -1073,12 +1083,12 @@ const MyLinkDialog = ({ url, lang, onClose }) => {
       onClick={onClose}
     >
       <div role="dialog" aria-modal="true" className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
-        <h2 className="text-lg font-semibold tracking-tight">{t(lang, 'myQrTitle')}</h2>
-        <p className="mt-2 text-sm text-zinc-600">{t(lang, 'myQrBody')}</p>
+        <h2 className="text-lg font-semibold tracking-tight">{text('Title')}</h2>
+        <p className="mt-2 text-sm text-zinc-600">{text('Body')}</p>
         <div className="mx-auto mt-4 w-fit rounded-xl border border-zinc-200 bg-white p-3">
           <LocalQr text={url} size={220} />
         </div>
-        <Notice tone="warning" className="mt-4">{t(lang, 'myQrWarning')}</Notice>
+        <Notice tone="warning" className="mt-4">{text('Warning')}</Notice>
         <div className="mt-6 grid grid-cols-2 gap-2">
           <Button variant="secondary" onClick={copy}>{copied ? t(lang, 'copied') : t(lang, 'copyLink')}</Button>
           <Button onClick={onClose}>{t(lang, 'closeBtn')}</Button>
@@ -1089,8 +1099,8 @@ const MyLinkDialog = ({ url, lang, onClose }) => {
   );
 };
 
-// onShowMyLink, if given, puts a QR button on the viewer's own row.
-const Standings = ({ players, currentId, myId, lang, onRemove, onShowMyLink }) => (
+// onShowLink, if given, puts a QR button on every player's row.
+const Standings = ({ players, currentId, myId, lang, onRemove, onShowLink }) => (
   <Card>
     <div className="flex items-center justify-between border-b border-zinc-100 px-4 py-3">
       <h2 className="text-sm font-semibold">{t(lang, 'standingsTitle')}</h2>
@@ -1102,12 +1112,12 @@ const Standings = ({ players, currentId, myId, lang, onRemove, onShowMyLink }) =
           <span className="w-5 text-sm tabular-nums text-zinc-400">{i + 1}</span>
           <span className="min-w-0 flex-1 truncate text-sm font-medium">{p.name}</span>
           {p.id === myId && <Badge>{t(lang, 'youBadge')}</Badge>}
-          {p.id === myId && onShowMyLink && (
+          {onShowLink && (
             <button
               type="button"
-              onClick={onShowMyLink}
-              title={t(lang, 'myQrBtn')}
-              aria-label={t(lang, 'myQrBtn')}
+              onClick={() => onShowLink(p)}
+              title={p.id === myId ? t(lang, 'myQrBtn') : t(lang, 'playerQrBtn', p.name)}
+              aria-label={p.id === myId ? t(lang, 'myQrBtn') : t(lang, 'playerQrBtn', p.name)}
               className="-my-1 grid h-8 w-8 shrink-0 place-items-center rounded-lg text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
             >
               <QrIcon />
@@ -1453,7 +1463,9 @@ const BetYouCantGame = () => {
   // player awaiting removal.
   const [managing, setManaging] = useState(false);
   const [pendingRemoval, setPendingRemoval] = useState(null);
-  const [showingMyLink, setShowingMyLink] = useState(false);
+  // The player whose link back into the game is showing: { token, name },
+  // with no name for our own.
+  const [shownLink, setShownLink] = useState(null);
   const savedScrollRef = React.useRef(0);
   const toggleStandings = () => {
     if (!showingStandings) savedScrollRef.current = window.scrollY;
@@ -1534,11 +1546,11 @@ const BetYouCantGame = () => {
     return url.toString();
   };
 
-  // This phone's own link back into the game, as itself. Secret: it
-  // carries our player token.
-  const getMyUrl = () => {
+  // A player's own link back into the game, as themselves. It carries
+  // their secret token, so whoever opens it plays as them.
+  const getPlayerUrl = (token) => {
     const url = new URL(getShareUrl());
-    url.searchParams.set('p', myToken);
+    url.searchParams.set('p', token);
     return url.toString();
   };
 
@@ -1868,6 +1880,27 @@ const BetYouCantGame = () => {
     setPendingRemoval(null);
     const result = await post('/kick', { playerId: player.id, name: player.name });
     if (result.error) setApiError(result.error);
+  };
+
+  // Our own token is at hand; anyone else's comes from the server.
+  const showPlayerLink = async (player) => {
+    if (player.id === myPlayerId) {
+      setShownLink({ token: myToken });
+      return;
+    }
+    // Not post(): the answer is a token, not a new game state.
+    try {
+      const res = await fetch(`${apiBase()}/${gameId}/playerLink${viewerQuery()}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ playerId: player.id, name: player.name })
+      });
+      const data = await res.json();
+      if (res.ok) setShownLink({ token: data.token, name: player.name });
+      else setApiError(data.error || t(lang, 'somethingWrong'));
+    } catch (e) {
+      setApiError(t(lang, 'connectionError'));
+    }
   };
 
   // We joined once (we hold a token) but the server no longer knows us.
@@ -2475,7 +2508,7 @@ const BetYouCantGame = () => {
                 myId={myPlayerId}
                 lang={lang}
                 onRemove={managing ? setPendingRemoval : undefined}
-                onShowMyLink={myPlayerId !== null && myToken && !tvMode ? () => setShowingMyLink(true) : undefined}
+                onShowLink={myPlayerId !== null && myToken && !tvMode ? showPlayerLink : undefined}
               />
               <Button variant="secondary" block onClick={toggleStandings}>{t(lang, 'backToGame')}</Button>
               <div className="text-center"><RulesLink lang={lang} /></div>
@@ -2486,8 +2519,8 @@ const BetYouCantGame = () => {
                   </Button>
                 </div>
               )}
-              {showingMyLink && myToken && (
-                <MyLinkDialog url={getMyUrl()} lang={lang} onClose={() => setShowingMyLink(false)} />
+              {shownLink && (
+                <PlayerLinkDialog url={getPlayerUrl(shownLink.token)} name={shownLink.name} lang={lang} onClose={() => setShownLink(null)} />
               )}
               {pendingRemoval && (
                 <ConfirmDialog

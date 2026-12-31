@@ -124,8 +124,9 @@ type Game struct {
 	state GameState
 	// playerTokens[i] is player i's secret identity token, required as
 	// ?playerId= on every request made "as" that player. Never sent to
-	// clients as part of GameState — only handed out once, to the phone
-	// that joined as that player (see handleJoin).
+	// clients as part of GameState — only handed out to the phone that
+	// joined as that player (see handleJoin), and to another player who
+	// asks for that player's link back into the game (see handlePlayerLink).
 	playerTokens []string
 	// playerLangs[i] is the language player i last had the page in ("en"
 	// or "ru"), as sent with their requests; it decides which songs the
@@ -1119,6 +1120,37 @@ func handleKick(w http.ResponseWriter, r *http.Request, id string) {
 	respondState(w, r, g)
 }
 
+// handlePlayerLink gives a player the token of any player in the game, so
+// they can show someone whose page got closed the QR code to get back in.
+// Whoever holds a token plays as that player; onlookers can't get one.
+func handlePlayerLink(w http.ResponseWriter, r *http.Request, id string) {
+	g, ok := getGame(id)
+	if !ok {
+		writeErrKey(w, r, 404, "gameNotFound")
+		return
+	}
+	var req struct {
+		PlayerID int    `json:"playerId"`
+		Name     string `json:"name"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeErrKey(w, r, 400, "badRequest")
+		return
+	}
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if viewerFromRequest(g, r) == nil {
+		writeErrKey(w, r, 403, "mustJoinFirst")
+		return
+	}
+	// Indexes shift when someone is removed, so the name has to match too.
+	if req.PlayerID < 0 || req.PlayerID >= len(g.state.Players) || g.state.Players[req.PlayerID].Name != req.Name {
+		writeErrKey(w, r, 409, "playerChanged")
+		return
+	}
+	writeJSON(w, map[string]string{"token": g.playerTokens[req.PlayerID]})
+}
+
 func handleEnd(w http.ResponseWriter, r *http.Request, id string) {
 	g, ok := getGame(id)
 	if !ok {
@@ -1189,6 +1221,8 @@ func apiHandler(w http.ResponseWriter, r *http.Request) {
 		handleEnd(w, r, id)
 	case action == "kick" && r.Method == http.MethodPost:
 		handleKick(w, r, id)
+	case action == "playerLink" && r.Method == http.MethodPost:
+		handlePlayerLink(w, r, id)
 	case action == "songPreview" && r.Method == http.MethodGet:
 		handleSongPreview(w, r, id)
 	case action == "revealSong" && r.Method == http.MethodPost:
