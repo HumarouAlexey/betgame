@@ -90,6 +90,14 @@ delete that file to start over.
 The server needs internet access for this. Without it the game works as
 before and simply deals no song challenges.
 
+## New Year tasks
+
+A set of 22 extra tasks (8 skill, 8 mental, 6 duels), off unless someone
+switches it on when starting the game or later under Results. While it is
+on, about half the skill, mental and duel tasks come from the set until it
+runs out. Three mental tasks come with an answer, which everyone but the
+performer sees.
+
 ## TV mode
 
 To show the game on a big screen, open the game link in the TV's (or a
@@ -141,8 +149,10 @@ address instead. The code doesn't change — only where you run the binary.
   small file or SQLite-backed store.
 - `skillTaskCount` / `mentalTaskCount` / `duelTaskCount` constants in
   main.go must match the length of the `skillTasks` / `mentalTasks` /
-  `duelTasks` arrays in web/index.html. If you add or remove challenges
-  there, update the constants here too.
+  `duelTasks` arrays in web/index.html, not counting the New Year tasks at
+  the end of each, which `newYearSkillCount` / `newYearMentalCount` /
+  `newYearDuelCount` count. If you add or remove challenges there, update
+  the constants here too.
 - Only the current player's phone can roll the dice, start/reveal a
   challenge, record whether it succeeded, end the game early, and advance
   to the next turn — the buttons are disabled or hidden on everyone

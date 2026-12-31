@@ -28,8 +28,14 @@ const (
 	skillTaskCount  = 68
 	mentalTaskCount = 68
 	duelTaskCount   = 18
-	minBetAmount    = 5
-	startingMoney   = 100
+	// The New Year set: how many extra tasks sit at the end of each of those
+	// arrays, after the regular ones counted above. They are dealt only in
+	// games that switched the set on (see pickTask).
+	newYearSkillCount  = 8
+	newYearMentalCount = 8
+	newYearDuelCount   = 6
+	minBetAmount       = 5
+	startingMoney      = 100
 	// A player whose money drops to rescueThreshold or below after a
 	// challenge is topped up by rescueAmount, so nobody is stuck unable to
 	// bet. Losing a bet can't take anyone below minBetAmount, so in practice
@@ -104,6 +110,9 @@ type GameState struct {
 	// MusicOn says whether the players want song challenges at all; any of
 	// them can switch it before or during the game.
 	MusicOn bool `json:"musicOn"`
+	// NewYearOn says whether the New Year tasks are mixed in with the
+	// regular ones; it is switched the same way as MusicOn.
+	NewYearOn bool `json:"newYearOn"`
 	// DuelOpponent is the player the performer challenged in a duel. In a
 	// duel, a bet on success is a bet on the performer winning.
 	DuelOpponent *int `json:"duelOpponent"`
@@ -334,23 +343,55 @@ func requireCurrentPlayer(w http.ResponseWriter, r *http.Request, g *Game) bool 
 	return true
 }
 
-func pickUnused(total int, used []int) (int, []int) {
+// pickTask picks a task that hasn't come up in this game: one of the
+// `regular` tasks at the start of the list or, with newYear on, of the
+// `extra` New Year ones after them. The New Year set is small, so while it
+// lasts it gets half the picks instead of drowning among the regular tasks.
+// Once every regular task has been played, they all come back.
+func pickTask(regular, extra int, newYear bool, used []int) (int, []int) {
 	usedSet := map[int]bool{}
 	for _, u := range used {
 		usedSet[u] = true
 	}
-	available := make([]int, 0, total)
-	for i := 0; i < total; i++ {
-		if !usedSet[i] {
-			available = append(available, i)
+	unused := func(from, to int) []int {
+		free := []int{}
+		for i := from; i < to; i++ {
+			if !usedSet[i] {
+				free = append(free, i)
+			}
+		}
+		return free
+	}
+	available := unused(0, regular)
+	if newYear {
+		if set := unused(regular, regular+extra); len(set) > 0 && (len(available) == 0 || mrand.Intn(2) == 0) {
+			available = set
 		}
 	}
 	if len(available) == 0 {
-		pick := mrand.Intn(total)
+		pick := mrand.Intn(regular)
 		return pick, []int{pick}
 	}
 	pick := available[mrand.Intn(len(available))]
 	return pick, append(used, pick)
+}
+
+func (g *Game) pickSkill() int {
+	idx, used := pickTask(skillTaskCount, newYearSkillCount, g.state.NewYearOn, g.state.UsedSkillTasks)
+	g.state.UsedSkillTasks = used
+	return idx
+}
+
+func (g *Game) pickMental() int {
+	idx, used := pickTask(mentalTaskCount, newYearMentalCount, g.state.NewYearOn, g.state.UsedMentalTasks)
+	g.state.UsedMentalTasks = used
+	return idx
+}
+
+func (g *Game) pickDuel() int {
+	idx, used := pickTask(duelTaskCount, newYearDuelCount, g.state.NewYearOn, g.state.UsedDuelTasks)
+	g.state.UsedDuelTasks = used
+	return idx
 }
 
 func writeJSON(w http.ResponseWriter, v interface{}) {
@@ -492,13 +533,14 @@ func respondTV(w http.ResponseWriter, r *http.Request, g *Game) {
 }
 
 type startReq struct {
-	Rounds  *int  `json:"rounds"`
-	MusicOn *bool `json:"musicOn"`
+	Rounds    *int  `json:"rounds"`
+	MusicOn   *bool `json:"musicOn"`
+	NewYearOn *bool `json:"newYearOn"`
 }
 
 // handleStart lets any player who has joined start the game, choosing how
-// many rounds to play and whether to have songs; onlookers who haven't
-// joined yet can't.
+// many rounds to play and whether to have songs and the New Year tasks;
+// onlookers who haven't joined yet can't.
 func handleStart(w http.ResponseWriter, r *http.Request, id string) {
 	g, ok := getGame(id)
 	if !ok {
@@ -531,14 +573,29 @@ func handleStart(w http.ResponseWriter, r *http.Request, id string) {
 		if req.MusicOn != nil {
 			g.state.MusicOn = *req.MusicOn
 		}
+		if req.NewYearOn != nil {
+			g.state.NewYearOn = *req.NewYearOn
+		}
 		g.state.Phase = "playing"
 	}
 	respondState(w, r, g)
 }
 
-// handleMusic lets any player switch song challenges on or off. A song
-// that is already in play is finished either way.
-func handleMusic(w http.ResponseWriter, r *http.Request, id string) {
+// setMusic switches song challenges on or off. A song that is already in
+// play is finished either way.
+func (g *Game) setMusic(on bool) {
+	if on && !g.state.MusicOn {
+		// Start a new bag, so songs come back right away.
+		g.typeBag = nil
+	}
+	g.state.MusicOn = on
+}
+
+// setNewYear switches the New Year tasks on or off, from the next task on.
+func (g *Game) setNewYear(on bool) { g.state.NewYearOn = on }
+
+// handleSwitch lets any player turn one of the game's options on or off.
+func handleSwitch(w http.ResponseWriter, r *http.Request, id string, set func(g *Game, on bool)) {
 	g, ok := getGame(id)
 	if !ok {
 		writeErrKey(w, r, 404, "gameNotFound")
@@ -557,11 +614,7 @@ func handleMusic(w http.ResponseWriter, r *http.Request, id string) {
 		writeErrKey(w, r, 403, "mustJoinFirst")
 		return
 	}
-	if req.On && !g.state.MusicOn {
-		// Start a new bag, so songs come back right away.
-		g.typeBag = nil
-	}
-	g.state.MusicOn = req.On
+	set(g, req.On)
 	respondState(w, r, g)
 }
 
@@ -676,14 +729,12 @@ func handleRoll(w http.ResponseWriter, r *http.Request, id string) {
 	skip := map[string]bool{"music": !g.state.MusicOn || !musicAvailable(), "duel": len(g.state.Players) < 2}
 	switch t := g.drawTaskType(skip); t {
 	case "skill":
-		idx, used := pickUnused(skillTaskCount, g.state.UsedSkillTasks)
-		g.state.UsedSkillTasks = used
+		idx := g.pickSkill()
 		g.state.CurrentTaskType = &t
 		g.state.CurrentTaskIndex = &idx
 		g.state.Phase = "betting"
 	case "mental":
-		idx, used := pickUnused(mentalTaskCount, g.state.UsedMentalTasks)
-		g.state.UsedMentalTasks = used
+		idx := g.pickMental()
 		g.state.CurrentTaskType = &t
 		g.state.CurrentTaskIndex = &idx
 		g.state.Phase = "betting"
@@ -694,8 +745,7 @@ func handleRoll(w http.ResponseWriter, r *http.Request, id string) {
 	case "duel":
 		// The duel is dealt first, so the performer picks an opponent
 		// knowing what they'll compete at.
-		idx, used := pickUnused(duelTaskCount, g.state.UsedDuelTasks)
-		g.state.UsedDuelTasks = used
+		idx := g.pickDuel()
 		g.state.CurrentTaskType = &t
 		g.state.CurrentTaskIndex = &idx
 		g.state.Phase = "duelPick"
@@ -760,10 +810,10 @@ func handleReveal(w http.ResponseWriter, r *http.Request, id string) {
 	t := *g.state.BlindBetTaskType
 	switch t {
 	case "skill":
-		idx, g.state.UsedSkillTasks = pickUnused(skillTaskCount, g.state.UsedSkillTasks)
+		idx = g.pickSkill()
 		g.state.CurrentTaskIndex = &idx
 	case "mental":
-		idx, g.state.UsedMentalTasks = pickUnused(mentalTaskCount, g.state.UsedMentalTasks)
+		idx = g.pickMental()
 		g.state.CurrentTaskIndex = &idx
 	case "music":
 		g.state.Track = pickTrack(g.mostlyRussian())
@@ -1116,9 +1166,9 @@ func handleReplaceVote(w http.ResponseWriter, r *http.Request, id string) {
 		var idx int
 		switch *s.CurrentTaskType {
 		case "skill":
-			idx, s.UsedSkillTasks = pickUnused(skillTaskCount, s.UsedSkillTasks)
+			idx = g.pickSkill()
 		case "mental":
-			idx, s.UsedMentalTasks = pickUnused(mentalTaskCount, s.UsedMentalTasks)
+			idx = g.pickMental()
 		}
 		s.CurrentTaskIndex = &idx
 		if s.Phase == "betting" {
@@ -1325,7 +1375,9 @@ func apiHandler(w http.ResponseWriter, r *http.Request) {
 	case action == "join" && r.Method == http.MethodPost:
 		handleJoin(w, r, id)
 	case action == "music" && r.Method == http.MethodPost:
-		handleMusic(w, r, id)
+		handleSwitch(w, r, id, (*Game).setMusic)
+	case action == "newYear" && r.Method == http.MethodPost:
+		handleSwitch(w, r, id, (*Game).setNewYear)
 	case action == "extend" && r.Method == http.MethodPost:
 		handleExtend(w, r, id)
 	case action == "roll" && r.Method == http.MethodPost:

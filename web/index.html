@@ -109,6 +109,9 @@ const STRINGS = {
     songsHint: 'You can change this during the game, under Results.',
     songsGameHint: 'Switching this affects everyone. A song already in play is finished.',
     songsUnavailable: "Songs aren't available right now: the server can't reach Deezer.",
+    newYearLabel: 'New Year tasks',
+    newYearHint: 'Tangerines, toasts and Christmas trees, mixed in with the regular tasks.',
+    taskAnswer: 'Answer',
     finalResultsBtn: 'Show the final results',
     extendBtn: 'Play 2 more rounds',
     extendHint: 'Money and seats stay as they are. The game continues for everyone.',
@@ -308,6 +311,9 @@ const STRINGS = {
     songsHint: 'Можно изменить и во время игры, в «Результатах».',
     songsGameHint: 'Меняется сразу для всех. Песня, которая уже выпала, доигрывается.',
     songsUnavailable: 'Песни сейчас недоступны: у сервера нет связи с Deezer.',
+    newYearLabel: 'Новогодние задания',
+    newYearHint: 'Мандарины, тосты и ёлки вперемешку с обычными заданиями.',
+    taskAnswer: 'Ответ',
     finalResultsBtn: 'Показать итоги',
     extendBtn: 'Сыграть ещё 2 раунда',
     extendHint: 'Деньги и места сохранятся. Игра продолжится для всех.',
@@ -462,7 +468,7 @@ const RULES = {
     { title: 'Подготовка', items: [
       'На главной странице нажмите «Создать игру».',
       'Покажите остальным QR-код или отправьте ссылку. Каждый открывает её на своём телефоне и вводит имя.',
-      'Начать игру может любой, кто уже присоединился. При старте он выбирает, сколько раундов играть (чётное число, от 2 до 20) и нужны ли задания с песнями.',
+      'Начать игру может любой, кто уже присоединился. При старте он выбирает, сколько раундов играть (чётное число, от 2 до 20) и нужны ли задания с песнями и новогодний набор.',
       'Опоздавшие могут войти в любой момент: они встают в конец очереди и получают те же стартовые €100.',
       'Если есть телевизор или ноутбук, откройте на нём ссылку (не вводя имя) и нажмите «ТВ». Это можно сделать в любой момент, даже посреди игры. На большом экране будет видно, что происходит, а песни будут играть там или на телефоне игрока — на выбор.',
     ] },
@@ -478,6 +484,7 @@ const RULES = {
       ['Угадай песню', 'звучит 30-секундный отрывок, нужно назвать исполнителя или группу до конца отрывка (название песни не нужно). Песни можно выключить при старте или во время игры, в таблице результатов. Остальные видят ответ сразу, а отвечающий — после кнопки «Я ответил» или когда отрывок закончится.'],
       ['Дуэль', 'игрок видит задание и выбирает соперника. Остальные ставят, кто победит. Соперник не ставит. Ничья — переиграйте.'],
       ['Слепая ставка', 'игрок выбирает вид испытания (ловкость, смекалка или песня), а остальные ставят, ещё не зная задания. Потом задание раскрывается.'],
+      ['Новогодние задания', 'набор на ловкость, смекалку и дуэли. По умолчанию выключен, включить можно при старте или во время игры, в таблице результатов. Если у задания есть ответ, его видят все, кроме того, кто выполняет.'],
       'Некоторые испытания — мини-игры на телефоне (например, остановить скрытый секундомер на 10 секундах). Результат тогда засчитывает сам телефон.',
     ] },
     { title: 'Ставки', items: [
@@ -534,7 +541,7 @@ const RULES = {
     { title: 'Getting started', items: [
       'On the home page, tap "Create a game".',
       'Show everyone the QR code or send the link. Each player opens it on their own phone and enters a name.',
-      'Anyone who has joined can start the game. They choose how many rounds to play (an even number, from 2 to 20) and whether to have song challenges.',
+      'Anyone who has joined can start the game. They choose how many rounds to play (an even number, from 2 to 20) and whether to have song challenges and the New Year tasks.',
       'Latecomers can join at any time: they take the last place in the turn order and get the same €100 to start.',
       'If you have a TV or laptop, open the link there (without entering a name) and tap "TV". You can do it at any point, even mid-game. The big screen shows what is going on, and the songs play either there or on the player\'s phone, your choice.',
     ] },
@@ -550,6 +557,7 @@ const RULES = {
       ['Guess the song', 'a 30-second clip plays; name the artist or band before it ends (no need for the title). Songs can be switched off at the start or during the game, in the standings. Everyone else sees the answer at once; the performer sees it after tapping "I\'ve answered" or when the clip ends.'],
       ['Duel', 'the player sees the task and picks an opponent. Everyone else bets on who wins. The opponent doesn\'t bet. A tie? Play it again.'],
       ['Blind bet', 'the player picks a kind of challenge (skill, mental or song) and everyone bets before seeing the task. Then it is revealed.'],
+      ['New Year tasks', 'a set of skill, mental and duel tasks. Off by default; switch it on at the start or during the game, in the standings. If a task has an answer, everyone but the performer sees it.'],
       'Some challenges are mini-games on the phone (like stopping a hidden stopwatch at 10 seconds). The phone then records the result itself.',
     ] },
     { title: 'Betting', items: [
@@ -794,13 +802,13 @@ const ConfirmDialog = ({ title, body, confirmLabel, cancelLabel, onConfirm, onCa
   );
 };
 
-// Whether the game deals song challenges, as a switch.
-const SongsSwitch = ({ on, onChange, hint, lang }) => (
+// One of the game's options, as a switch with a line of explanation.
+const OptionSwitch = ({ on, onChange, label, hint }) => (
   <button type="button" role="switch" aria-checked={on} onClick={() => onChange(!on)}
     className="flex w-full items-center justify-between gap-4 rounded-xl text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
   >
     <span>
-      <span className="block text-sm font-medium text-zinc-900">{t(lang, 'songsLabel')}</span>
+      <span className="block text-sm font-medium text-zinc-900">{label}</span>
       <span className="mt-0.5 block text-xs text-zinc-500">{hint}</span>
     </span>
     <span aria-hidden="true" className={cx('flex h-7 w-12 shrink-0 rounded-full p-1 transition-colors', on ? 'bg-indigo-600' : 'bg-zinc-300')}>
@@ -809,10 +817,11 @@ const SongsSwitch = ({ on, onChange, hint, lang }) => (
   </button>
 );
 
-// Asked before the game starts: how many rounds, and with songs or not.
-const StartDialog = ({ players, initialRounds, initialMusicOn, musicAvailable, lang, onStart, onCancel }) => {
+// Asked before the game starts: how many rounds, and which optional tasks.
+const StartDialog = ({ players, initialRounds, initialMusicOn, initialNewYearOn, musicAvailable, lang, onStart, onCancel }) => {
   const [rounds, setRounds] = useState(initialRounds);
   const [musicOn, setMusicOn] = useState(initialMusicOn);
+  const [newYearOn, setNewYearOn] = useState(initialNewYearOn);
   useEffect(() => {
     const onKey = (e) => { if (e.key === 'Escape') onCancel(); };
     window.addEventListener('keydown', onKey);
@@ -823,7 +832,7 @@ const StartDialog = ({ players, initialRounds, initialMusicOn, musicAvailable, l
       className="fixed inset-0 z-50 flex items-end justify-center bg-zinc-900/40 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:items-center"
       onClick={onCancel}
     >
-      <div role="dialog" aria-modal="true" className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
+      <div role="dialog" aria-modal="true" className="max-h-full w-full max-w-sm overflow-y-auto rounded-2xl bg-white p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
         <h2 className="text-lg font-semibold tracking-tight">{t(lang, 'startGameConfirmTitle')}</h2>
         <p className="mt-2 text-sm text-zinc-600">{t(lang, 'startGameConfirmBody', players)}</p>
         <div className="mt-5 border-t border-zinc-100 pt-5">
@@ -835,12 +844,13 @@ const StartDialog = ({ players, initialRounds, initialMusicOn, musicAvailable, l
           </div>
           <p className="mt-3 text-xs text-zinc-500">{t(lang, 'roundsHint', rounds, players)}</p>
         </div>
-        <div className="mt-5 border-t border-zinc-100 pt-5">
-          <SongsSwitch on={musicOn} onChange={setMusicOn} hint={t(lang, musicAvailable ? 'songsHint' : 'songsUnavailable')} lang={lang} />
+        <div className="mt-5 space-y-4 border-t border-zinc-100 pt-5">
+          <OptionSwitch on={musicOn} onChange={setMusicOn} label={t(lang, 'songsLabel')} hint={t(lang, musicAvailable ? 'songsHint' : 'songsUnavailable')} />
+          <OptionSwitch on={newYearOn} onChange={setNewYearOn} label={t(lang, 'newYearLabel')} hint={t(lang, 'newYearHint')} />
         </div>
         <div className="mt-6 grid grid-cols-2 gap-2">
           <Button variant="secondary" onClick={onCancel}>{t(lang, 'cancel')}</Button>
-          <Button onClick={() => onStart(rounds, musicOn)}>{t(lang, 'startGameConfirmBtn')}</Button>
+          <Button onClick={() => onStart({ rounds, musicOn, newYearOn })}>{t(lang, 'startGameConfirmBtn')}</Button>
         </div>
       </div>
     </div>,
@@ -1406,7 +1416,17 @@ const BetYouCantGame = () => {
     { en: "Can the player stand an unbent card on its edge on the table with no support, so it stays up for 3 seconds after the hands come away? 3 tries.", ru: "Сможет ли игрок поставить несогнутую карту на ребро на столе без опоры так, чтобы она простояла 3 секунды после того, как игрок убрал руки? 3 попытки.", time: null },
     { en: "Standing in one spot, can the player throw 5 cards one at a time so that each lands within a meter of the previous one?", ru: "Сможет ли игрок, не сходя с места, по очереди бросить 5 карт так, чтобы каждая легла не дальше метра от предыдущей?", time: null },
     { en: "A full deck rests on the back of the player's hand. Can they drop the hand away, leaving the deck in the air, and catch the whole deck with that same hand without dropping a card? No help from the other hand. 3 tries.", ru: "Полная колода лежит стопкой на тыльной стороне ладони. Сможет ли игрок резко убрать руку вниз, оставив колоду в воздухе, и поймать её той же рукой, не уронив ни одной карты? Помогать второй рукой нельзя. 3 попытки.", time: null },
-    { en: "Can the player stop a hidden stopwatch at exactly 10 seconds? The phone measures; up to 0.3 s off either way counts. 1 try.", ru: "Сможет ли игрок остановить скрытый секундомер ровно на 10 секундах? Замеряет телефон, ошибка до 0,3 с в любую сторону засчитывается. 1 попытка.", time: null, game: 'tenSeconds' }
+    { en: "Can the player stop a hidden stopwatch at exactly 10 seconds? The phone measures; up to 0.3 s off either way counts. 1 try.", ru: "Сможет ли игрок остановить скрытый секундомер ровно на 10 секундах? Замеряет телефон, ошибка до 0,3 с в любую сторону засчитывается. 1 попытка.", time: null, game: 'tenSeconds' },
+    // The New Year set, dealt only when it is switched on; see newYearSkillCount
+    // in main.go. `answer` is shown to everyone but the performer.
+    { en: "Can the player peel a tangerine so the peel stays in one piece?", ru: "Сможет ли игрок очистить мандарин так, чтобы кожура осталась одним куском?", time: 60 },
+    { en: "Can the player carry a tangerine on a spoon for 5 meters and back without dropping it? The spoon is in one hand, the other stays behind the back. 1 try.", ru: "Сможет ли игрок пронести мандарин на ложке 5 метров и обратно, не уронив? Ложка в одной руке, вторая за спиной. 1 попытка.", time: null },
+    { en: "Can the player cut a snowflake with at least 6 holes out of a paper napkin without tearing it?", ru: "Сможет ли игрок вырезать из бумажной салфетки снежинку минимум с 6 отверстиями и не порвать её?", time: 60 },
+    { en: "Can the player throw tangerines into a winter hat from 2 meters away? 5 throws, 3 hits needed.", ru: "Сможет ли игрок забросить мандарины в шапку с 2 метров? 5 бросков, нужно 3 попадания.", time: null },
+    { en: "Can the player build a tower of 4 tangerines stacked one on top of another that stands for 3 seconds without help?", ru: "Сможет ли игрок построить башню из 4 мандаринов, поставленных друг на друга, чтобы она простояла 3 секунды без поддержки?", time: 60 },
+    { en: "Can the player do 3 squats with an unbreakable Christmas ornament balanced on the back of their hand, without dropping it? 2 tries, 1 success is enough.", ru: "Сможет ли игрок 3 раза присесть, удерживая небьющуюся ёлочную игрушку на тыльной стороне ладони, и не уронить её? 2 попытки, достаточно 1 успешной.", time: null },
+    { en: "Can the player gift-wrap a bottle using only one hand, so that no part of the bottle shows? The other hand stays behind the back; tape is allowed.", ru: "Сможет ли игрок одной рукой завернуть бутылку в подарочную бумагу так, чтобы бутылки не было видно? Вторая рука за спиной, скотч разрешён.", time: 90 },
+    { en: "Can the player keep a straight face for 30 seconds while everyone else wishes them a happy New Year in silly voices? No smiling, no looking away.", ru: "Сможет ли игрок 30 секунд сохранять серьёзное лицо, пока остальные поздравляют его с Новым годом смешными голосами? Улыбаться и отворачиваться нельзя.", time: 30 }
   ];
 
   const mentalTasks = [
@@ -1477,7 +1497,17 @@ const BetYouCantGame = () => {
     { en: "Can the player name two countries whose flags share no color at all? The other players check the flags.", ru: "Сможет ли игрок назвать две страны, флаги которых не имеют ни одного общего цвета? Остальные игроки проверяют флаги.", time: 30 },
     { en: "Can the player name all 7 months that have exactly 31 days, without naming a wrong one?", ru: "Сможет ли игрок назвать все 7 месяцев, в которых ровно 31 день, не назвав ни одного лишнего?", time: 30 },
     { en: "Can the player name 8 different pieces of furniture in 30 seconds? No hints, no repeats.", ru: "Сможет ли игрок за 30 секунд назвать 8 разных предметов мебели? Без подсказок, без повторов.", time: 30 },
-    { en: "Can the player repeat a sequence of 7 colors after watching it once on their phone? One wrong tap ends the attempt. 1 try.", ru: "Сможет ли игрок повторить последовательность из 7 цветов, один раз посмотрев её на телефоне? Одно неверное нажатие — попытка окончена. 1 попытка.", time: null, game: 'colors' }
+    { en: "Can the player repeat a sequence of 7 colors after watching it once on their phone? One wrong tap ends the attempt. 1 try.", ru: "Сможет ли игрок повторить последовательность из 7 цветов, один раз посмотрев её на телефоне? Одно неверное нажатие — попытка окончена. 1 попытка.", time: null, game: 'colors' },
+    // The New Year set, dealt only when it is switched on; see newYearMentalCount
+    // in main.go. `answer` is shown to everyone but the performer.
+    { en: "Can the player name 7 ingredients of Olivier salad (the Russian potato salad) in 20 seconds? No hints, no repeats.", ru: "Сможет ли игрок за 20 секунд назвать 7 ингредиентов салата оливье? Без подсказок, без повторов.", time: 20 },
+    { en: "Can the player name 6 New Year or Christmas movies in 30 seconds? No hints, no repeats.", ru: "Сможет ли игрок за 30 секунд назвать 6 новогодних или рождественских фильмов? Без подсказок, без повторов.", time: 30 },
+    { en: "Can the player name all 12 animals of the Chinese zodiac? The others see the full list.", ru: "Сможет ли игрок назвать всех 12 животных восточного календаря? Остальные видят полный список.", time: 45, answer: { en: "Rat, Ox, Tiger, Rabbit, Dragon, Snake, Horse, Goat, Monkey, Rooster, Dog, Pig", ru: "Крыса, Бык, Тигр, Кролик (Кот), Дракон, Змея, Лошадь, Коза, Обезьяна, Петух, Собака, Свинья" } },
+    { en: "Can the player recite at least 4 lines of a New Year or Christmas poem without stumbling?", ru: "Сможет ли игрок рассказать без запинки минимум 4 строки новогоднего стихотворения?", time: 30 },
+    { en: "Can the player name 5 countries and what Santa Claus is called in each? The names must all be different.", ru: "Сможет ли игрок назвать 5 стран и как в каждой из них зовут Деда Мороза? Имена должны быть разными.", time: 45 },
+    { en: "Can the player make a New Year toast of 5 words that all start with the letter S? It has to make sense.", ru: "Сможет ли игрок сказать новогодний тост из 5 слов, где все слова начинаются на букву «С»? Тост должен быть осмысленным.", time: 30 },
+    { en: "How many hours are there from the start of December 25 to the end of December 31? Can the player work it out in their head? One answer only; the others see the right one.", ru: "Сколько часов от начала 25 декабря до конца 31 декабря? Сможет ли игрок посчитать в уме? Ответ только один, остальные видят правильный.", time: 20, answer: { en: "168 (7 days of 24 hours)", ru: "168 (7 дней по 24 часа)" } },
+    { en: "A clock takes 5 seconds to strike 6 times. How long does it take to strike 12 at midnight? Can the player work it out? One answer only; the others see the right one.", ru: "Часы бьют 6 раз за 5 секунд. За сколько секунд они пробьют 12 раз в полночь? Сможет ли игрок посчитать? Ответ только один, остальные видят правильный.", time: 30, answer: { en: "11 seconds: 12 strikes have 11 gaps of 1 second between them", ru: "11 секунд: между 12 ударами 11 промежутков по 1 секунде" } }
   ];
 
   // Duels: the performer picks an opponent, and the others bet on who wins.
@@ -1499,7 +1529,15 @@ const BetYouCantGame = () => {
     { en: "Who builds a taller house of cards in 60 seconds? It has to stand on its own when time is up.", ru: "Кто за 60 секунд построит более высокий карточный домик? Когда время выйдет, он должен стоять сам.", time: 60 },
     { en: "Arm wrestling, first to 2 wins.", ru: "Армрестлинг до двух побед.", time: null },
     { en: "Who claps more times in 15 seconds? The others count, one counter for each.", ru: "Кто больше раз хлопнет в ладоши за 15 секунд? Остальные считают, у каждого свой счётчик.", time: 15 },
-    { en: "Take turns saying 'She sells seashells by the seashore' 3 times fast. A stumble is a miss; whoever misses while the other doesn't loses the round. First to 2 rounds.", ru: "По очереди произнесите «Шла Саша по шоссе и сосала сушку» 3 раза быстро. Запнулся — промах; кто промахнулся, а соперник нет, проиграл раунд. До двух побед.", time: null }
+    { en: "Take turns saying 'She sells seashells by the seashore' 3 times fast. A stumble is a miss; whoever misses while the other doesn't loses the round. First to 2 rounds.", ru: "По очереди произнесите «Шла Саша по шоссе и сосала сушку» 3 раза быстро. Запнулся — промах; кто промахнулся, а соперник нет, проиграл раунд. До двух побед.", time: null },
+    // The New Year set, dealt only when it is switched on; see newYearDuelCount
+    // in main.go. `answer` is shown to everyone but the performer.
+    { en: "Take turns naming New Year or Christmas songs, no repeats. Whoever can't answer within 5 seconds loses. The player whose turn it is starts.", ru: "По очереди называйте новогодние песни без повторов. Кто не ответит за 5 секунд — проиграл. Начинает тот, чей ход.", time: null },
+    { en: "Who is faster to peel and eat a whole tangerine? Start together; it counts once your mouth is empty.", ru: "Кто быстрее очистит и съест целый мандарин? Начинаете вместе; засчитывается, когда рот пуст.", time: null },
+    { en: "Who can hold 'Happy New Yeeeear!' longer on one breath? Take turns; the others time it.", ru: "Кто дольше протянет «С Новым го-о-о-дом!» на одном дыхании? По очереди, остальные засекают время.", time: null },
+    { en: "Take turns naming dishes from the New Year table, no repeats. Whoever repeats one or can't answer within 5 seconds loses. The player whose turn it is starts.", ru: "По очереди называйте блюда новогоднего стола без повторов. Кто повторился или не ответил за 5 секунд — проиграл. Начинает тот, чей ход.", time: null },
+    { en: "Who draws the better Christmas tree in 30 seconds with their eyes closed? The others vote.", ru: "Кто за 30 секунд нарисует лучшую ёлку с закрытыми глазами? Решают остальные голосованием.", time: 30 },
+    { en: "Look each other in the eye and wish each other a happy New Year in turns, as funny as you can. Whoever laughs first loses.", ru: "Смотрите друг другу в глаза и по очереди поздравляйте друг друга с Новым годом как можно смешнее. Кто первым засмеётся — проиграл.", time: null }
   ];
 
   // ---- Connection / game identity ----
@@ -1820,8 +1858,8 @@ const BetYouCantGame = () => {
     return () => window.removeEventListener('beforeunload', onBeforeUnload);
   }, [inProgress]);
 
-  const startTheGame = async (rounds, musicOn) => {
-    const result = await post('/start', { rounds, musicOn });
+  const startTheGame = async (options) => {
+    const result = await post('/start', options);
     if (result.error) setApiError(result.error);
   };
   const rollDice = () => post('/roll');
@@ -1835,7 +1873,7 @@ const BetYouCantGame = () => {
     if (!state || !state.currentTaskType || state.currentTaskIndex == null) return null;
     const list = { skill: skillTasks, mental: mentalTasks, duel: duelTasks }[state.currentTaskType];
     const entry = list[state.currentTaskIndex];
-    return { ...entry, text: entry[lang], type: state.currentTaskType };
+    return { ...entry, text: entry[lang], answer: entry.answer && entry.answer[lang], type: state.currentTaskType };
   };
 
   // The clip plays only on the performer's phone. It starts straight from
@@ -1940,8 +1978,9 @@ const BetYouCantGame = () => {
     const result = await post('/extend');
     if (result.error) setApiError(result.error);
   };
-  const setMusicOn = async (on) => {
-    const result = await post('/music', { on });
+  // option is 'music' or 'newYear'.
+  const switchOption = async (option, on) => {
+    const result = await post(`/${option}`, { on });
     if (result.error) setApiError(result.error);
   };
 
@@ -2151,9 +2190,10 @@ const BetYouCantGame = () => {
               players={gs.players.length}
               initialRounds={gs.rounds}
               initialMusicOn={gs.musicOn}
+              initialNewYearOn={gs.newYearOn}
               musicAvailable={gs.musicAvailable}
               lang={lang}
-              onStart={(rounds, musicOn) => { setConfirming(null); startTheGame(rounds, musicOn); }}
+              onStart={(options) => { setConfirming(null); startTheGame(options); }}
               onCancel={() => setConfirming(null)}
             />
           )}
@@ -2290,6 +2330,13 @@ const BetYouCantGame = () => {
   const isLastTurn = gs.round >= gs.rounds && gs.currentPlayerIndex === 0;
   const songsOffered = gs.musicAvailable && gs.musicOn;
 
+  // The other players need the answer to check the performer's; the
+  // performer, and the TV they're looking at, see it with the results.
+  const answerLine = currentTask && currentTask.answer &&
+    (gs.showResults || (myPlayerId !== null && !iAmCurrent && !tvMode)) && (
+      <Notice><span className="text-zinc-500">{t(lang, 'taskAnswer')}:</span> {currentTask.answer}</Notice>
+    );
+
   let phaseView = null;
 
   if (gs.phase === 'playing') {
@@ -2372,6 +2419,7 @@ const BetYouCantGame = () => {
           : currentTask
             ? <div className="mb-6 space-y-3">
                 <TaskCard text={currentTask.text} meta={taskTimeText(currentTask)} action={replaceButton} />
+                {answerLine}
                 <SongCard track={gs.track} lang={lang} hiddenText={songHiddenText} />
                 {opponent && <p className="text-sm text-zinc-500">{t(lang, 'duelBetHint')}</p>}
               </div>
@@ -2421,6 +2469,7 @@ const BetYouCantGame = () => {
       <Panel eyebrow={typeLabel(currentTask.type)} title={t(lang, 'challengeRevealed')}>
         <div className="space-y-3">
           <TaskCard text={currentTask.text} meta={taskTimeText(currentTask)} action={replaceButton} />
+          {answerLine}
           <SongCard track={gs.track} lang={lang} hiddenText={songHiddenText} />
           {replaceBlock}
         </div>
@@ -2449,6 +2498,7 @@ const BetYouCantGame = () => {
       >
         <div className="space-y-3">
           <TaskCard text={currentTask.text} />
+          {answerLine}
           <SongCard track={gs.track} lang={lang} hiddenText={songHiddenText} />
         </div>
 
@@ -2621,8 +2671,9 @@ const BetYouCantGame = () => {
                 onShowLink={myPlayerId !== null && myToken && !tvMode ? showPlayerLink : undefined}
               />
               {myPlayerId !== null && !tvMode && (
-                <Card className="p-4">
-                  <SongsSwitch on={gs.musicOn} onChange={setMusicOn} hint={t(lang, gs.musicAvailable ? 'songsGameHint' : 'songsUnavailable')} lang={lang} />
+                <Card className="space-y-4 p-4">
+                  <OptionSwitch on={gs.musicOn} onChange={(on) => switchOption('music', on)} label={t(lang, 'songsLabel')} hint={t(lang, gs.musicAvailable ? 'songsGameHint' : 'songsUnavailable')} />
+                  <OptionSwitch on={gs.newYearOn} onChange={(on) => switchOption('newYear', on)} label={t(lang, 'newYearLabel')} hint={t(lang, 'newYearHint')} />
                 </Card>
               )}
               <Button variant="secondary" block onClick={toggleStandings}>{t(lang, 'backToGame')}</Button>
