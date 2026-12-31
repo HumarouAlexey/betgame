@@ -39,7 +39,7 @@ const (
 	// A player whose money drops to rescueThreshold or below after a
 	// challenge is topped up by rescueAmount, so nobody is stuck unable to
 	// bet. Losing a bet can't take anyone below minBetAmount, so in practice
-	// this catches €5–10.
+	// this catches 5–10 coins.
 	rescueThreshold = 10
 	rescueAmount    = 100
 	maxNameLength   = 24

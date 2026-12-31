@@ -44,11 +44,11 @@ const STRINGS = {
   en: {
     title: "Bet You Can't!",
     yourBet: 'Your bet',
-    available: (money) => `€${money} available`,
+    available: (money) => `¤${money} available`,
     yes: 'YES',
     no: 'NO',
-    betRange: (min, max) => `From €${min} to €${max}: never more than half your money.`,
-    notEnoughForMinBet: (min) => `Not enough money to place the €${min} minimum bet.`,
+    betRange: (min, max) => `From ¤${min} to ¤${max}: never more than half your money.`,
+    notEnoughForMinBet: (min) => `Not enough money to place the ¤${min} minimum bet.`,
     connectionError: "Can't reach the game server. Check it's still running and you're on the same network.",
     somethingWrong: 'Something went wrong',
     networkError: 'network error',
@@ -68,7 +68,7 @@ const STRINGS = {
     lobbyIntro: 'Everyone opens this link or scans the QR code on their own phone and joins under their name.',
     youAreIn: (name) => `You're in as ${name}`,
     joinGame: 'Join the Game',
-    joinLateHint: (money) => `The game is on — join now and start with €${money}.`,
+    joinLateHint: (money) => `The game is on — join now and start with ¤${money}.`,
     yourName: 'Your name',
     joinBtn: 'Join',
     cancel: 'Cancel',
@@ -117,7 +117,7 @@ const STRINGS = {
     extendHint: 'Money and seats stay as they are. The game continues for everyone.',
     startGame: 'Start Game',
     startGameConfirmTitle: 'Start the game?',
-    startGameConfirmBody: (n) => `Players in the game: ${n}. Make sure everyone is on the list; latecomers can still join with €${STARTING_MONEY}.`,
+    startGameConfirmBody: (n) => `Players in the game: ${n}. Make sure everyone is on the list; latecomers can still join with ¤${STARTING_MONEY}.`,
     startGameConfirmBtn: 'Start',
     joinToStart: 'Join the game to be able to start it.',
     sameNetworkNote: "Players need to be on the same WiFi network as this server (or reach its address over the internet).",
@@ -215,7 +215,7 @@ const STRINGS = {
     colorsScore: (s) => `Colors repeated: ${s}`,
     blindBettingWarning: 'Place your bets WITHOUT knowing the task!',
     waitingOnBets: (count, needed) => `Waiting on bets: ${count}/${needed}`,
-    youBet: (amount, outcome) => `You bet €${amount} on ${outcome} — waiting for the others.`,
+    youBet: (amount, outcome) => `You bet ¤${amount} on ${outcome} — waiting for the others.`,
     success: 'SUCCESS',
     fail: 'FAIL',
     betsPlacedCount: (count, needed) => `Bets Placed (${count}/${needed})`,
@@ -240,17 +240,17 @@ const STRINGS = {
     taskCompleted: 'Completed!',
     taskFailed: 'Failed',
     continueBtn: 'Continue',
-    rescuedYou: (amount) => `Don't give up! The bank tops you up with €${amount}. Time for a comeback.`,
-    rescuedOther: (name, amount) => `${name} was running low, so the bank tops them up with €${amount}.`,
+    rescuedYou: (amount) => `Don't give up! The bank tops you up with ¤${amount}. Time for a comeback.`,
+    rescuedOther: (name, amount) => `${name} was running low, so the bank tops them up with ¤${amount}.`,
   },
   ru: {
     title: 'Спорим, не сможешь!',
     yourBet: 'Ваша ставка',
-    available: (money) => `Доступно €${money}`,
+    available: (money) => `Доступно ¤${money}`,
     yes: 'ДА',
     no: 'НЕТ',
-    betRange: (min, max) => `От €${min} до €${max}: не больше половины ваших денег.`,
-    notEnoughForMinBet: (min) => `Недостаточно денег для минимальной ставки €${min}.`,
+    betRange: (min, max) => `От ¤${min} до ¤${max}: не больше половины ваших денег.`,
+    notEnoughForMinBet: (min) => `Недостаточно денег для минимальной ставки ¤${min}.`,
     connectionError: 'Не удаётся подключиться к серверу игры. Убедитесь, что он запущен и вы в одной сети.',
     somethingWrong: 'Что-то пошло не так',
     networkError: 'ошибка сети',
@@ -270,7 +270,7 @@ const STRINGS = {
     lobbyIntro: 'Каждый открывает эту ссылку или сканирует QR-код на своём телефоне и присоединяется под своим именем.',
     youAreIn: (name) => `Вы вошли как ${name}`,
     joinGame: 'Присоединиться к игре',
-    joinLateHint: (money) => `Игра уже идёт — присоединяйтесь, у вас будет €${money}.`,
+    joinLateHint: (money) => `Игра уже идёт — присоединяйтесь, у вас будет ¤${money}.`,
     yourName: 'Ваше имя',
     joinBtn: 'Войти',
     cancel: 'Отмена',
@@ -319,7 +319,7 @@ const STRINGS = {
     extendHint: 'Деньги и места сохранятся. Игра продолжится для всех.',
     startGame: 'Начать игру',
     startGameConfirmTitle: 'Начать игру?',
-    startGameConfirmBody: (n) => `Игроков в игре: ${n}. Проверьте, что все в списке; опоздавшие смогут присоединиться позже с €${STARTING_MONEY}.`,
+    startGameConfirmBody: (n) => `Игроков в игре: ${n}. Проверьте, что все в списке; опоздавшие смогут присоединиться позже с ¤${STARTING_MONEY}.`,
     startGameConfirmBtn: 'Начать',
     joinToStart: 'Присоединитесь, чтобы начать игру.',
     sameNetworkNote: 'Игроки должны быть в той же Wi-Fi сети, что и сервер (или иметь доступ к его адресу через интернет).',
@@ -417,7 +417,7 @@ const STRINGS = {
     colorsScore: (s) => `Повторено цветов: ${s}`,
     blindBettingWarning: 'Сделайте ставки, НЕ зная задания!',
     waitingOnBets: (count, needed) => `Ожидаем ставки: ${count}/${needed}`,
-    youBet: (amount, outcome) => `Вы поставили €${amount} на ${outcome} — ждём остальных.`,
+    youBet: (amount, outcome) => `Вы поставили ¤${amount} на ${outcome} — ждём остальных.`,
     success: 'УСПЕХ',
     fail: 'ПРОВАЛ',
     betsPlacedCount: (count, needed) => `Ставки сделаны (${count}/${needed})`,
@@ -442,14 +442,40 @@ const STRINGS = {
     taskCompleted: 'Выполнено!',
     taskFailed: 'Провалено',
     continueBtn: 'Продолжить',
-    rescuedYou: (amount) => `Не сдавайся! Банк добавляет тебе €${amount}. Самое время отыграться.`,
-    rescuedOther: (name, amount) => `${name} получает от банка €${amount}, чтобы вернуться в игру.`,
+    rescuedYou: (amount) => `Не сдавайся! Банк добавляет тебе ¤${amount}. Самое время отыграться.`,
+    rescuedOther: (name, amount) => `${name} получает от банка ¤${amount}, чтобы вернуться в игру.`,
   },
+};
+
+// The game's money: a gold coin, as tall as the text it stands in.
+const CoinIcon = () => (
+  <svg viewBox="0 0 24 24" width="1em" height="1em" className="inline-block shrink-0" style={{ verticalAlign: '-0.125em' }} aria-hidden="true">
+    <circle cx="12" cy="12" r="11" fill="#d97706" />
+    <circle cx="12" cy="12" r="9.5" fill="#fbbf24" />
+    <circle cx="12" cy="12" r="7" fill="#fcd34d" stroke="#d97706" strokeWidth="1.2" />
+    <path d="M12 7.6l1.35 2.74 3.02.44-2.18 2.13.51 3.01L12 14.5l-2.7 1.42.51-3.01-2.18-2.13 3.02-.44z" fill="#b45309" />
+  </svg>
+);
+
+// An amount of money: the coin and the number, kept on one line.
+const Coins = ({ amount, sign }) => (
+  <span className="whitespace-nowrap">{sign}<CoinIcon />{' '}{amount}</span>
+);
+
+// Texts write an amount as ¤100 (or +¤100, −¤100); this puts the coin in
+// place of the ¤. Texts without one come back as the plain strings they were.
+const withCoins = (text) => {
+  if (typeof text !== 'string' || !text.includes('¤')) return text;
+  return text.split(/([+−]?¤\d+)/).map((part, i) => {
+    if (i % 2 === 0) return part;
+    const [sign, amount] = part.split('¤');
+    return <Coins key={i} sign={sign} amount={amount} />;
+  });
 };
 
 const t = (lang, key, ...args) => {
   const entry = (STRINGS[lang] || STRINGS.en)[key];
-  return typeof entry === 'function' ? entry(...args) : entry;
+  return withCoins(typeof entry === 'function' ? entry(...args) : entry);
 };
 
 const cx = (...classes) => classes.filter(Boolean).join(' ');
@@ -463,17 +489,17 @@ const RULES = {
       'Нужно от 2 игроков, у каждого свой телефон.',
       'Ходите по очереди: бросаете виртуальный кубик и получаете испытание. Остальные делают ставки, справитесь вы или нет.',
       'Угадал — заработал, не угадал — потерял. Побеждает тот, у кого в конце больше всех денег.',
-      'Деньги в игре ненастоящие.',
+      'Играете на золотые монеты. Они ненастоящие.',
     ] },
     { title: 'Подготовка', items: [
       'На главной странице нажмите «Создать игру».',
       'Покажите остальным QR-код или отправьте ссылку. Каждый открывает её на своём телефоне и вводит имя.',
       'Начать игру может любой, кто уже присоединился. При старте он выбирает, сколько раундов играть (чётное число, от 2 до 20) и нужны ли задания с песнями и новогодний набор.',
-      'Опоздавшие могут войти в любой момент: они встают в конец очереди и получают те же стартовые €100.',
+      'Опоздавшие могут войти в любой момент: они встают в конец очереди и получают те же стартовые ¤100.',
       'Если есть телевизор или ноутбук, откройте на нём ссылку (не вводя имя) и нажмите «ТВ». Это можно сделать в любой момент, даже посреди игры. На большом экране будет видно, что происходит, а песни будут играть там или на телефоне игрока — на выбор.',
     ] },
     { title: 'Ход игрока', items: [
-      'У каждого на старте €100.',
+      'У каждого на старте 100 золотых монет: ¤100.',
       'В свой ход бросаете «виртуальный» кубик.',
       'После броска выпадает испытание одного из пяти видов. Виды идут вперемешку, но поровну: из каждых десяти испытаний по два каждого вида, и один вид не выпадает больше двух раз подряд.',
       'Порядок ходов — «змейкой»: в первом раунде 1-2-3, во втором 3-2-1, в третьем снова 1-2-3. Так никто не ходит всегда первым или последним. Игрок на краю ходит два раза подряд.',
@@ -490,26 +516,26 @@ const RULES = {
     { title: 'Ставки', items: [
       'Ставят все, кроме того, кто выполняет испытание, и его соперника в дуэли.',
       'Ставка — «Да» (справится) или «Нет» (не справится). В дуэли — на имя победителя.',
-      'Минимум €5, максимум — половина ваших денег. Если у вас меньше €10, в этот раз поставить не получится.',
+      'Минимум ¤5, максимум — половина ваших денег. Если у вас меньше ¤10, в этот раз поставить не получится.',
       'Ставки тайные: никто не видит, кто сколько и на что поставил, пока не объявлен результат.',
       'Испытание начинается, когда поставили все.',
     ] },
     { title: 'Результат и деньги', example: {
-      caption: 'Пример. У всех по €100. Главный игрок выполняет задание, а двое ставят:',
+      caption: 'Пример. У всех по ¤100. Главный игрок выполняет задание, а двое ставят:',
       performer: 'Главный игрок', initial: 'Г',
       bets: [{ name: 'А', amount: 20, yes: true }, { name: 'Б', amount: 10, yes: false }],
-      betText: (b) => `${b.name} ставит €${b.amount}, что ${b.yes ? 'справится' : 'не справится'}`,
+      betText: (b) => `${b.name} ставит ¤${b.amount}, что ${b.yes ? 'справится' : 'не справится'}`,
       success: 'Если справился', fail: 'Если не справился',
       takesAll: (bets) => `забирает все ставки: ${bets.map(b => b.amount).join(' + ')}`,
       nothing: 'ничего не получает и не теряет',
-      guessed: (a) => `угадал: +€${a}`,
-      missed: (a) => `ошибся: −€${a}`,
+      guessed: (a) => `угадал: +¤${a}`,
+      missed: (a) => `ошибся: −¤${a}`,
     }, items: [
       'Результат честно отмечает тот, кто выполнял испытание (кроме мини-игр, там решает телефон).',
       'Угадали исход — получаете сумму своей ставки. Не угадали — теряете её.',
       'Если игрок справился, он забирает себе сумму всех ставок. Если не справился — не получает ничего и ничего не теряет.',
       'В дуэли сумму всех ставок забирает победитель дуэли, кто бы им ни оказался.',
-      'Если после испытания у кого-то осталось €10 или меньше, банк добавляет ему €100, чтобы он мог продолжать.',
+      'Если после испытания у кого-то осталось ¤10 или меньше, банк добавляет ему ¤100, чтобы он мог продолжать.',
     ] },
     { title: 'Замена вопроса', items: [
       'Испытание на ловкость или смекалку можно заменить на другое того же вида, пока оно не началось. Песни и дуэли заменить нельзя.',
@@ -536,17 +562,17 @@ const RULES = {
       'You need at least 2 players, each with their own phone.',
       "Take turns rolling the virtual dice and taking on a challenge. Everyone else bets on whether you'll pull it off.",
       'Bet right and you win money, bet wrong and you lose it. Whoever has the most money at the end wins.',
-      'The money is pretend.',
+      'You play for gold coins. They are pretend.',
     ] },
     { title: 'Getting started', items: [
       'On the home page, tap "Create a game".',
       'Show everyone the QR code or send the link. Each player opens it on their own phone and enters a name.',
       'Anyone who has joined can start the game. They choose how many rounds to play (an even number, from 2 to 20) and whether to have song challenges and the New Year tasks.',
-      'Latecomers can join at any time: they take the last place in the turn order and get the same €100 to start.',
+      'Latecomers can join at any time: they take the last place in the turn order and get the same ¤100 to start.',
       'If you have a TV or laptop, open the link there (without entering a name) and tap "TV". You can do it at any point, even mid-game. The big screen shows what is going on, and the songs play either there or on the player\'s phone, your choice.',
     ] },
     { title: 'Your turn', items: [
-      'Everyone starts with €100.',
+      'Everyone starts with 100 gold coins: ¤100.',
       'On your turn, you roll the "virtual" dice.',
       'After the roll you get one of five kinds of challenge. They come mixed but evenly: two of each kind in every ten, and never the same kind more than twice in a row.',
       'Turns snake back and forth: 1-2-3 in the first round, 3-2-1 in the second, 1-2-3 again in the third. Nobody always goes first or last. The player at each end goes twice in a row.',
@@ -563,26 +589,26 @@ const RULES = {
     { title: 'Betting', items: [
       "Everyone bets except the performer and, in a duel, their opponent.",
       'A bet is "Yes" (they\'ll do it) or "No" (they won\'t). In a duel, you bet on the winner\'s name.',
-      "At least €5, at most half your money. With less than €10 you can't bet this time.",
+      "At least ¤5, at most half your money. With less than ¤10 you can't bet this time.",
       'Bets are secret: nobody sees who bet what until the result is in.',
       'The challenge starts once everyone has bet.',
     ] },
     { title: 'Results and money', example: {
-      caption: 'Example. Everyone has €100. The performer takes on the task, and two players bet:',
+      caption: 'Example. Everyone has ¤100. The performer takes on the task, and two players bet:',
       performer: 'Performer', initial: 'P',
       bets: [{ name: 'A', amount: 20, yes: true }, { name: 'B', amount: 10, yes: false }],
-      betText: (b) => `${b.name} bets €${b.amount} that they ${b.yes ? 'will' : "won't"} do it`,
+      betText: (b) => `${b.name} bets ¤${b.amount} that they ${b.yes ? 'will' : "won't"} do it`,
       success: 'If they succeed', fail: 'If they fail',
       takesAll: (bets) => `takes all the bets: ${bets.map(b => b.amount).join(' + ')}`,
       nothing: 'gets nothing, loses nothing',
-      guessed: (a) => `bet right: +€${a}`,
-      missed: (a) => `bet wrong: −€${a}`,
+      guessed: (a) => `bet right: +¤${a}`,
+      missed: (a) => `bet wrong: −¤${a}`,
     }, items: [
       'The performer honestly records the result (except in mini-games, where the phone decides).',
       'Bet right and you win the amount you bet. Bet wrong and you lose it.',
       "If the performer succeeds, they take the total of all bets. If they fail, they get nothing and lose nothing.",
       'In a duel, the winner of the duel takes the total of all bets, whoever they are.',
-      'Anyone left with €10 or less after a challenge gets €100 from the bank, so they can keep playing.',
+      'Anyone left with ¤10 or less after a challenge gets ¤100 from the bank, so they can keep playing.',
     ] },
     { title: 'Replacing the question', items: [
       "A skill or mental challenge can be swapped for another of the same kind before it starts. Songs and duels can't.",
@@ -619,7 +645,7 @@ const RulesPage = ({ lang }) => (
           {section.items.map((item, i) => (
             <li key={i} className="flex gap-3">
               <span className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-indigo-400" aria-hidden="true" />
-              <span>{Array.isArray(item) ? <><strong className="font-semibold text-zinc-900">{item[0]}</strong> — {item[1]}</> : item}</span>
+              <span>{Array.isArray(item) ? <><strong className="font-semibold text-zinc-900">{item[0]}</strong> — {withCoins(item[1])}</> : withCoins(item)}</span>
             </li>
           ))}
         </ul>
@@ -661,11 +687,11 @@ const RulesExample = ({ example: ex, stacked }) => {
               <Person initial={r.initial} main={r.main} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-semibold text-zinc-900">{r.name}</span>
-                <span className={cx('block text-xs', r.change > 0 ? 'text-emerald-700' : r.change < 0 ? 'text-rose-700' : 'text-zinc-500')}>{r.why}</span>
+                <span className={cx('block text-xs', r.change > 0 ? 'text-emerald-700' : r.change < 0 ? 'text-rose-700' : 'text-zinc-500')}>{withCoins(r.why)}</span>
               </span>
               <span className={cx('whitespace-nowrap text-lg font-bold tabular-nums',
                 r.change > 0 ? 'text-emerald-600' : r.change < 0 ? 'text-rose-600' : 'text-zinc-700')}>
-                €{STARTING_MONEY + r.change}
+                <Coins amount={STARTING_MONEY + r.change} />
               </span>
             </li>
           ))}
@@ -675,12 +701,12 @@ const RulesExample = ({ example: ex, stacked }) => {
   };
   return (
     <div className="mt-5 rounded-2xl bg-zinc-50 p-4 sm:p-5">
-      <p className="text-sm font-medium text-zinc-800">{ex.caption}</p>
+      <p className="text-sm font-medium text-zinc-800">{withCoins(ex.caption)}</p>
       <ul className="mt-2 space-y-1">
         {ex.bets.map(b => (
           <li key={b.name} className="flex items-center gap-2 text-sm text-zinc-700">
             <span className={cx('h-2 w-2 rounded-full', b.yes ? 'bg-emerald-500' : 'bg-rose-500')} aria-hidden="true" />
-            {ex.betText(b)}
+            <span>{withCoins(ex.betText(b))}</span>
           </li>
         ))}
       </ul>
@@ -1218,7 +1244,7 @@ const Standings = ({ players, currentId, myId, lang, onRemove, onShowLink }) => 
             </button>
           )}
           {p.id === currentId && <Badge tone="accent">{t(lang, 'turnBadge')}</Badge>}
-          <span className="text-sm font-semibold tabular-nums">€{p.money}</span>
+          <span className="text-sm font-semibold tabular-nums"><Coins amount={p.money} /></span>
           {onRemove && (
             <Button variant="ghost" size="sm" className="-mr-2 text-rose-600 hover:bg-rose-50 hover:text-rose-700" onClick={() => onRemove(p)}>
               {t(lang, 'removeBtn')}
@@ -1310,7 +1336,7 @@ const BetForm = ({ player, onBet, error, lang, yesLabel, noLabel }) => {
         <p className="text-sm text-zinc-500">{t(lang, 'available', player.money)}</p>
       </div>
       <div className="relative">
-        <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-lg text-zinc-400">€</span>
+        <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-xl"><CoinIcon /></span>
         <input
           type="number"
           inputMode="numeric"
@@ -1319,7 +1345,7 @@ const BetForm = ({ player, onBet, error, lang, yesLabel, noLabel }) => {
           value={amount}
           placeholder={`${MIN_BET}–${maxBet}`}
           onChange={(e) => setAmount(e.target.value)}
-          className={cx(inputClass, 'h-14 pl-9 text-2xl font-semibold tabular-nums')}
+          className={cx(inputClass, 'h-14 pl-12 text-2xl font-semibold tabular-nums')}
         />
       </div>
       <div className="flex gap-2">
@@ -1333,7 +1359,7 @@ const BetForm = ({ player, onBet, error, lang, yesLabel, noLabel }) => {
               parsed === v ? 'border-indigo-600 bg-indigo-50 text-indigo-700' : 'border-zinc-200 bg-white text-zinc-700 hover:border-zinc-300'
             )}
           >
-            €{v}
+            <Coins amount={v} />
           </button>
         ))}
       </div>
@@ -2235,7 +2261,7 @@ const BetYouCantGame = () => {
               <li key={player.id} className={cx('flex items-center gap-3 px-4 py-3', index === 0 && 'bg-indigo-50/60')}>
                 <span className="w-6 text-sm font-semibold tabular-nums text-zinc-400">{index + 1}</span>
                 <span className="min-w-0 flex-1 truncate font-medium">{player.name}</span>
-                <span className="font-semibold tabular-nums">€{player.money}</span>
+                <span className="font-semibold tabular-nums"><Coins amount={player.money} /></span>
               </li>
             ))}
           </ol>
@@ -2399,7 +2425,7 @@ const BetYouCantGame = () => {
             >
               <Avatar name={p.name} />
               <span className="min-w-0 flex-1 truncate font-medium">{p.name}</span>
-              <span className="text-sm tabular-nums text-zinc-500">€{p.money}</span>
+              <span className="text-sm tabular-nums text-zinc-500"><Coins amount={p.money} /></span>
             </button>
           ))}
         </div>
@@ -2605,7 +2631,7 @@ const BetYouCantGame = () => {
                     <li key={playerId} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
                       <span className="truncate font-medium">{player.name}</span>
                       <span className={cx('font-semibold tabular-nums', won ? 'text-emerald-600' : 'text-rose-600')}>
-                        {won ? `+€${bet.amount}` : `−€${bet.amount}`}
+                        <Coins sign={won ? '+' : '−'} amount={bet.amount} />
                       </span>
                     </li>
                   );

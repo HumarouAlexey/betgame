@@ -28,7 +28,7 @@ link for the game; everyone opens it on their own phone, taps "Join the
 Game" and types their name. The lobby's player list updates live, and any
 player who has joined can start the game from the same screen. The same link keeps working
 after the start: a late joiner takes the last seat in the turn order and
-starts with €100.
+starts with 100 gold coins.
 
 ## Rounds
 
@@ -162,12 +162,12 @@ address instead. The code doesn't change — only where you run the binary.
   who has only opened the link can't until they join.
 - Mental tasks stay hidden from the player performing them until every
   other player has bet, so they can't get a head start on the puzzle.
-- The dice only move players (and pay €50 for passing START). The kind of
+- The dice only move players (and pay 50 coins for passing START). The kind of
   challenge — skill, mental, song, duel or blind bet — is dealt from a
   shuffled bag of ten (two of each), so no kind comes up more than twice in
   a row and a blind bet is never more than sixteen challenges away.
-- A player who ends a challenge with €10 or less (in practice €5–10, since
-  a lost bet can't take anyone lower) is topped up with €100 by the bank,
+- A player who ends a challenge with 10 coins or less (in practice 5–10, since
+  a lost bet can't take anyone lower) is topped up with 100 coins by the bank,
   with a message on the results screen.
 - Bets are private: each phone only ever sees the bet it placed itself.
   Other players show up as "thinking…" / "bet placed" until the
